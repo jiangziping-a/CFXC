@@ -1,0 +1,148 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{EC87D3EA-DAED-4C48-B931-3A0767E1BC1D}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>RB.CTCF.Kingdee.K3Cloud</RootNamespace>
+    <AssemblyName>RB.CTCF.Kingdee.K3Cloud</AssemblyName>
+    <TargetFrameworkVersion>v4.6.1</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <Deterministic>true</Deterministic>
+    <TargetFrameworkProfile />
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>..\..\..\Program Files %28x86%29\Kingdee\K3Cloud\WebSite\bin\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <Prefer32Bit>false</Prefer32Bit>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Kingdee.BOS">
+      <HintPath>..\dll\Kingdee.BOS.dll</HintPath>
+    </Reference>
+    <Reference Include="Kingdee.BOS.App">
+      <HintPath>..\dll\Kingdee.BOS.App.dll</HintPath>
+    </Reference>
+    <Reference Include="Kingdee.BOS.App.Core">
+      <HintPath>..\..\..\Program Files (x86)\Kingdee\K3Cloud\WebSite\bin\Kingdee.BOS.App.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Kingdee.BOS.BusinessEntity">
+      <HintPath>..\..\..\Program Files (x86)\Kingdee\K3Cloud\WebSite\bin\Kingdee.BOS.BusinessEntity.dll</HintPath>
+    </Reference>
+    <Reference Include="Kingdee.BOS.Contracts">
+      <HintPath>..\dll\Kingdee.BOS.Contracts.dll</HintPath>
+    </Reference>
+    <Reference Include="Kingdee.BOS.Core">
+      <HintPath>..\dll\Kingdee.BOS.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Kingdee.BOS.DataEntity">
+      <HintPath>..\dll\Kingdee.BOS.DataEntity.dll</HintPath>
+    </Reference>
+    <Reference Include="Kingdee.BOS.FileServer.Core">
+      <HintPath>..\dll\Kingdee.BOS.FileServer.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Kingdee.BOS.ServiceFacade.KDServiceFx">
+      <HintPath>..\dll\Kingdee.BOS.ServiceFacade.KDServiceFx.dll</HintPath>
+    </Reference>
+    <Reference Include="Kingdee.BOS.ServiceHelper">
+      <HintPath>..\dll\Kingdee.BOS.ServiceHelper.dll</HintPath>
+    </Reference>
+    <Reference Include="Kingdee.BOS.Web">
+      <HintPath>..\dll\Kingdee.BOS.Web.dll</HintPath>
+    </Reference>
+    <Reference Include="Kingdee.BOS.Web.Core">
+      <HintPath>..\dll\Kingdee.BOS.Web.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Kingdee.BOS.WebApi.ServicesStub">
+      <HintPath>..\dll\Kingdee.BOS.WebApi.ServicesStub.dll</HintPath>
+    </Reference>
+    <Reference Include="Kingdee.K3.Core">
+      <HintPath>..\dll\Kingdee.K3.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Kingdee.K3.MFG.App">
+      <HintPath>..\dll\Kingdee.K3.MFG.App.dll</HintPath>
+    </Reference>
+    <Reference Include="Kingdee.K3.MFG.ENG.Business.PlugIn">
+      <HintPath>..\dll\Kingdee.K3.MFG.ENG.Business.PlugIn.dll</HintPath>
+    </Reference>
+    <Reference Include="Kingdee.K3.MFG.PRD.App.ReportPlugIn">
+      <HintPath>..\dll\Kingdee.K3.MFG.PRD.App.ReportPlugIn.dll</HintPath>
+    </Reference>
+    <Reference Include="Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\dll\Newtonsoft.Json.dll</HintPath>
+    </Reference>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="conversion\PayableConvert.cs" />
+    <Compile Include="conversion\purchaseListConvert.cs" />
+    <Compile Include="conversion\PurchaseReturnConvert.cs" />
+    <Compile Include="conversion\RetuireApableConvert.cs" />
+    <Compile Include="ctcf\Consts\ServiceIdConst.cs" />
+    <Compile Include="ctcf\Consts\UrlConst.cs" />
+    <Compile Include="ctcf\Factory\LCCommonFactory.cs" />
+    <Compile Include="ctcf\Inter\CertificateService\CertificateService.cs" />
+    <Compile Include="ctcf\Inter\ContractService\ContractGetService.cs" />
+    <Compile Include="ctcf\Inter\DataConversionInter.cs" />
+    <Compile Include="ctcf\Inter\MaterielService\MaterielSynService.cs" />
+    <Compile Include="ctcf\Inter\NoticeService\NoticeSynService.cs" />
+    <Compile Include="ctcf\Inter\PayService\GetPayablesService.cs" />
+    <Compile Include="ctcf\Inter\PayService\PaySynService.cs" />
+    <Compile Include="ctcf\Inter\PurchaseOrderService\PurchaseOrderSynService.cs" />
+    <Compile Include="ctcf\Inter\PurchaseReceiptService\PurchaseReceiptSynService.cs" />
+    <Compile Include="ctcf\Inter\PurchaseReturnService\PurchaseReturnSynService.cs" />
+    <Compile Include="ctcf\Utils\CTUtil.cs" />
+    <Compile Include="Form\certificate\CertiAttactOp.cs" />
+    <Compile Include="Form\certificate\PushCertificate.cs" />
+    <Compile Include="Form\common\DeleteSCData.cs" />
+    <Compile Include="Form\payables\FinancialPayableOperationPlugin.cs" />
+    <Compile Include="Form\procurementpricelist\SetFieldValuesBillPlugin.cs" />
+    <Compile Include="Form\purchasereceipt\ReceiptSynOperation.cs" />
+    <Compile Include="Form\materiel\MaterielSynOperation.cs" />
+    <Compile Include="Form\notice\NoticeSynOperation.cs" />
+    <Compile Include="Form\payables\MeetAduitOperation.cs" />
+    <Compile Include="Form\payables\MeetSynOperation.cs" />
+    <Compile Include="Form\payables\validators\AduitValidator.cs" />
+    <Compile Include="Form\payables\validators\SynDataValidator.cs" />
+    <Compile Include="Form\purchaseorder\PurchaseSynOperation.cs" />
+    <Compile Include="Form\purchaseReturn\PurChaseReturnSynOperation.cs" />
+    <Compile Include="Form\common\UnAuditClearSynFiledPlugin.cs" />
+    <Compile Include="Form\TestButton.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Task\ClearLogTask.cs" />
+    <Compile Include="Task\PurchasePriceTask.cs" />
+    <Compile Include="Task\ReFelshDataPurchase.cs" />
+    <Compile Include="Task\WriteInvoiceTask.cs" />
+    <Compile Include="Tool\IsCommonHelper.cs" />
+    <Compile Include="Tool\LocalLog.cs" />
+    <Compile Include="Tool\SingleByFieldHelper.cs" />
+    <Compile Include="Tool\WebServicesHelper.cs" />
+  </ItemGroup>
+  <ItemGroup />
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>
