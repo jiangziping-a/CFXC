@@ -1,0 +1,159 @@
+﻿using Kingdee.BOS;
+using Kingdee.BOS.Core.Metadata;
+using Kingdee.BOS.Orm.DataEntity;
+using Kingdee.BOS.ServiceHelper;
+using Kingdee.BOS.Util;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using NH.CTCF.Kingde.Integration.Erp.AccessToken;
+using NH.CTCF.Kingde.Integration.Erp.Model;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace NH.CTCF.Kingde.Integration.Erp.Helper
+{
+    /// <summary>
+    /// 业务公共方法类
+    /// </summary>
+    public class BizCommonHelper
+    {
+        /// <summary>
+        /// 业务集成参数检查
+        /// </summary>
+        /// <param name="Context"></param>
+        /// <param name="paramKey"></param>
+        /// <returns></returns>
+        public static string CheckParams(Context ctx, string paramKey, out string paramStrVal)
+        {
+            string errorMsg = string.Empty;
+            object param = KDTypeUtil.GetConfigKey(ctx, paramKey);
+            paramStrVal = string.Empty;
+            if (param == null)
+            {
+                errorMsg = string.Format(@"请检查【用户参数设置】中是否存在编码为【{0}】的参数值!", paramKey);
+            }
+            else
+            {
+                paramStrVal = param.ToString(); ;
+            }
+            return errorMsg;
+        }
+        /// <summary>
+        /// 获取token公共方法
+        /// </summary>
+        /// <param name="ctx"></param>
+        /// <returns></returns>
+        public static string GetAssessToken(Context ctx)
+        {
+            string token = string.Empty;
+            ErpTokenInfo ErpTokenConfig = JsonConvert.DeserializeObject<ErpTokenInfo>(KDTypeUtil.GetConfigKey(ctx, "ErpTokenParams").ToString());
+            if (ErpTokenConfig != null)
+            {
+                string accessToken = HttpHelper.GetAccessToken(ctx, ErpTokenConfig.AppKey, ErpTokenConfig.appSecret);
+                if (!string.IsNullOrEmpty(accessToken))
+                {
+                    return accessToken;
+                }
+            }
+            return token;
+        }
+        /// <summary>
+        /// 清理不可见字符
+        /// </summary>
+        /// <param name="input"></param>
+        /// <returns></returns>
+        public static string RemoveControlChars(string input)
+        {
+            StringBuilder sb = new StringBuilder();
+            foreach (char c in input)
+            {
+                // 保留普通字符及 JSON 中允许的空白（制表、换行、回车）
+                if (!char.IsControl(c) || c == '\t' || c == '\n' || c == '\r')
+                    sb.Append(c);
+            }
+            return sb.ToString();
+        }
+        /// <summary>
+        /// 获取数据
+        /// </summary>
+        /// <param name="tex"></param>
+        /// <param name="sourceBills"></param>
+        /// <param name="fromId"></param>
+        /// <returns></returns>
+        public static DynamicObject[] GetBillData(Context tex, DynamicObject[] sourceBills, string fromId)
+        {
+            Object[] ids = new object[sourceBills.Length];
+            int i = 0;
+            long fid = 0;
+            foreach (DynamicObject dy in sourceBills)
+            {
+                //获取fid
+                if (dy.Contains("id"))
+                {
+                    fid = dy["id"] == null ? 0 : long.Parse(dy["id"].ToString());
+
+                }
+                else if (dy.Contains("FMATERIALID"))
+                {
+                    fid = dy["FMATERIALID"] == null ? 0 : long.Parse(dy["FMATERIALID"].ToString());
+                }
+                ids[i] = fid;
+                i++;
+            }
+            //根据id查询表单信息
+            FormMetadata formMeta = MetaDataServiceHelper.Load(tex, fromId) as FormMetadata;
+            DynamicObject[] Bills = null;
+            Bills = BusinessDataServiceHelper.Load(tex, ids, formMeta.BusinessInfo.GetDynamicObjectType());
+            return Bills;
+        }
+        /// <summary>
+        /// 调用集团审核接口
+        /// </summary>
+        /// <param name="Bills"></param>
+        /// <param name="token"></param>
+        public static void DoSyncDataAudit(Context ctx, DynamicObject Bills, string token, string fromId)
+        {
+            string unAuditUrl = KDTypeUtil.GetConfigKey(ctx, "ErpUnAuditUrl").ToString();
+            string canclAuditUrl = unAuditUrl.ToString() + "?access_token=" + token;
+            string accessToken = GetAssessToken(ctx);
+            var fromMapping = KDTypeUtil.GetConfigKey(ctx, "FromTypeMapping").ToString();
+            JObject fromMap = JsonConvert.DeserializeObject<JObject>(fromMapping);
+            var tableMapping = KDTypeUtil.GetConfigKey(ctx, "TableMapping").ToString();
+            JObject tableMap = JsonConvert.DeserializeObject<JObject>(tableMapping);
+            var erpKeyMapping = KDTypeUtil.GetConfigKey(ctx, "ErpKeyMapping").ToString();
+            JObject erpKeyMap = JsonConvert.DeserializeObject<JObject>(erpKeyMapping);
+            Dictionary<string, string> requestParam = new Dictionary<string, string>();
+            string tableName = tableMap[fromId].ToString();//表名
+            string erpKey = erpKeyMap[fromId].ToString();//集团对应单据主键字段名
+            string erpBillType = fromMap[fromId].ToString();//集团对单据类型编码
+
+            string billId = KDTypeUtil.ToString(Bills["Id"]);
+            string BILLNO = KDTypeUtil.ToString(Bills["BILLNO"]);
+
+            CancelDto cdto = new CancelDto();
+            cdto.data = new CancelData() { srcbilltype = erpBillType, srcid = billId, isaudit = true };
+
+            string cancelStr = JsonConvert.SerializeObject(cdto);
+            JCLocalLog.WriteLog(erpBillType, BILLNO + ":调用集团审核接口送报文:" + cancelStr);
+            string cancelResponse = string.Empty;
+            bool cancelResult = HttpHelper.DoPostApi(canclAuditUrl, requestParam, cancelStr, ref cancelResponse, "application/json");
+            JCLocalLog.WriteLog(erpBillType, BILLNO + "调用集团审核接口结果：" + cancelResult + "返回报文:" + cancelResponse);
+
+        }
+        /// <summary>
+        /// 小数位数处理
+        /// </summary>
+        /// <param name="value"></param>
+        /// <param name="decimals"></param>
+        /// <returns></returns>
+        public static decimal TruncateDecimal(decimal value, int decimals)
+        {
+            decimal multiplier = (decimal)Math.Pow(10, decimals);
+            return Math.Truncate(value * multiplier) / multiplier;
+        }
+
+    }
+}
