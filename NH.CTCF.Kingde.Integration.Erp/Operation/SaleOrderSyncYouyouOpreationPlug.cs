@@ -79,7 +79,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                 if (string.IsNullOrWhiteSpace(erpId))
                 {
                     var sfsb = KDTypeUtil.ToString(dy["F_QLRH_Text_re5"]);
-                    if (!string.IsNullOrEmpty(sfsb) && "是".Equals(sfsb))//判断是否需要上报
+                    if (!string.IsNullOrWhiteSpace(sfsb) && "是".Equals(sfsb))//判断是否需要上报
                     {
                         var syncResult = this.SyncData(formId, orgMap, accessToken, interfaceUrl, dy, BaseUnitMapping, CustomerMapping, taxMap, ref sqlArrary);
                         result.OperateResult.Add(syncResult);

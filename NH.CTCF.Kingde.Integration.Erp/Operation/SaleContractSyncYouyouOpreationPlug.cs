@@ -131,7 +131,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
             foreach (DynamicObject dy in Bills)
             {
                 string erpId = KDTypeUtil.ToString(dy["FErContractID"]);
-                if (string.IsNullOrEmpty(erpId))
+                if (string.IsNullOrWhiteSpace(erpId))
                 {
                     var syncResult = this.SyncData(orgMap, accessToken, interfaceUrl, dy, BaseUnitMapping, CustomerMapping, taxMap, ref sqlArrary);
                     result.OperateResult.Add(syncResult);
