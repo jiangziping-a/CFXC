@@ -192,10 +192,9 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                 //syncData.productTags = tag;
                 #region 物料详情
                 MaterilData mdData = new MaterilData();
-                if (BaseUnitMapping.ContainsKey(orgId))
+                if (BaseUnitMapping.ContainsKey(BaseUnitId))
                 {
-                    var unitMapping = BaseUnitMapping[orgId];
-                    string unitValue = unitMapping.Where(dict => dict.ContainsKey(BaseUnitId)).Select(dict => dict[BaseUnitId]).FirstOrDefault();
+                    string unitValue = BaseUnitMapping[BaseUnitId];
                     if (!string.IsNullOrEmpty(unitValue))
                     {
                         mdData.purchaseUnitCode = unitValue;

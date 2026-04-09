@@ -155,5 +155,36 @@ namespace NH.CTCF.Kingde.Integration.Erp.Helper
             return Math.Truncate(value * multiplier) / multiplier;
         }
 
+        /// <summary>
+        /// 解析集团接口通用返回结构：code/message/data.id
+        /// </summary>
+        /// <param name="responseStr">接口返回字符串(JSON)</param>
+        /// <param name="code">返回码</param>
+        /// <param name="message">返回消息</param>
+        /// <param name="erpCid">data.id</param>
+        /// <returns>解析成功(能正确读取到code/message至少其一)；不保证code是否为200</returns>
+        public static bool TryParseCommonErpResponse(string responseStr, out string code, out string message, out string erpCid)
+        {
+            code = string.Empty;
+            message = string.Empty;
+            erpCid = string.Empty;
+            if (string.IsNullOrWhiteSpace(responseStr))
+            {
+                return false;
+            }
+            try
+            {
+                JObject obj = JObject.Parse(responseStr);
+                code = obj["code"]?.Value<string>() ?? string.Empty;
+                message = obj["message"]?.Value<string>() ?? string.Empty;
+                erpCid = obj["data"]?["id"]?.Value<string>() ?? string.Empty;
+                return !string.IsNullOrEmpty(code) || !string.IsNullOrEmpty(message) || !string.IsNullOrEmpty(erpCid);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
     }
 }

@@ -122,7 +122,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
         /// <param name="taxMap"></param>
         /// <param name="sqlArrary"></param>
         /// <returns></returns>
-        private OperateResult SyncData(string formId, JObject orgMap, string accessToken, string interfaceUrl, DynamicObject dyObject, Dictionary<string, List<Dictionary<string, string>>> baseUnitMapping, Dictionary<string, List<Dictionary<string, string>>> customerMapping, JObject taxMap, ref IList<string> sqlArrary)
+        private OperateResult SyncData(string formId, JObject orgMap, string accessToken, string interfaceUrl, DynamicObject dyObject, Dictionary<string, string> baseUnitMapping, Dictionary<string, string> customerMapping, JObject taxMap, ref IList<string> sqlArrary)
         {
             var result = new OperateResult();
 
@@ -139,10 +139,9 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
             bill.VouchDate = KDTypeUtil.ToDateTime(dyObject["Date"]).ToString("yyyy-MM-dd");
 
             var cusNum = KDTypeUtil.GetDynamicObjectNumber(dyObject["CustId"]);
-            if (customerMapping.ContainsKey(orgId))
+            if (customerMapping.ContainsKey(cusNum))
             {
-                var cusMapping = customerMapping[orgId];
-                string erpCusCode = cusMapping.Where(dict => dict.ContainsKey(cusNum)).Select(dict => dict[cusNum]).FirstOrDefault();
+                string erpCusCode = customerMapping[cusNum];
                 bill.AgentId = erpCusCode;
                 bill.InvoiceAgentId = erpCusCode;
             }
@@ -188,13 +187,14 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
 
                 var saleUnit = KDTypeUtil.GetDynamicObjectNumber(entity["UnitId"]);//销售单位 
                 var baseUnit = KDTypeUtil.GetDynamicObjectNumber(entity["BaseUnitId"]);//主计量单位 
-                if (baseUnitMapping.ContainsKey(orgId))
+                if (baseUnitMapping.ContainsKey(saleUnit))
                 {
-                    var unitMapping = baseUnitMapping[orgId];
-                    orderEntity.IProductAuxUnitId = unitMapping.Where(dict => dict.ContainsKey(saleUnit)).Select(dict => dict[saleUnit]).FirstOrDefault();
-                    orderEntity.MasterUnitId = unitMapping.Where(dict => dict.ContainsKey(baseUnit)).Select(dict => dict[baseUnit]).FirstOrDefault();
+                    orderEntity.IProductAuxUnitId = baseUnitMapping[saleUnit];
                 }
-
+                if (baseUnitMapping.ContainsKey(baseUnit))
+                {
+                    orderEntity.MasterUnitId = baseUnitMapping[baseUnit];
+                }
                 var entityIds = new OrderDetailDefine();
                 entityIds.BillId = dyObject["Id"].ToString();
                 entityIds.EntityId = entity["Id"].ToString();

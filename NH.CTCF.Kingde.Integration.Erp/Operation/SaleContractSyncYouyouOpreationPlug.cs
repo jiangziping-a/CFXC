@@ -162,7 +162,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
         /// <param name="interfaceUrl"></param>
         /// <param name="dyObject"></param>
         /// <returns></returns>
-        private OperateResult SyncData(JObject orgMap, string accessToken, string interfaceUrl, DynamicObject dyObject, Dictionary<string, List<Dictionary<string, string>>> BaseUnitMapping, Dictionary<string, List<Dictionary<string, string>>> CustomerMapping, JObject TaxMap, ref IList<string> sqlArrary)
+        private OperateResult SyncData(JObject orgMap, string accessToken, string interfaceUrl, DynamicObject dyObject, Dictionary<string, string> BaseUnitMapping, Dictionary<string, string> CustomerMapping, JObject TaxMap, ref IList<string> sqlArrary)
         {
             var result = new OperateResult();
             var bill = new SaleBill();
@@ -186,10 +186,9 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
             bill.salesContractDefineCharacter = billId;
             bill._status = "Insert";
             var cusNum = KDTypeUtil.GetDynamicObjectNumber(dyObject["FBDCUSTID"]);
-            if (CustomerMapping.ContainsKey(orgId))
+            if (CustomerMapping.ContainsKey(cusNum))
             {
-                var cusMapping = CustomerMapping[orgId];
-                string erpCusCode = cusMapping.Where(dict => dict.ContainsKey(cusNum)).Select(dict => dict[cusNum]).FirstOrDefault();
+                string erpCusCode = CustomerMapping[cusNum];
                 bill.agentId = erpCusCode;
                 bill.invoiceAgentId = erpCusCode;
             }
@@ -207,12 +206,17 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                 var priceUnit = KDTypeUtil.GetDynamicObjectNumber(entity["FPRICEUNITID"]);//计价单位  
                 var saleUnit = KDTypeUtil.GetDynamicObjectNumber(entity["UnitId"]);//销售单位
                 var baseUnit = KDTypeUtil.GetDynamicObjectNumber(entity["BaseUnitId"]);//主计量单位 
-                if (BaseUnitMapping.ContainsKey(orgId))
+                if (BaseUnitMapping.ContainsKey(priceUnit))
                 {
-                    var unitMapping = BaseUnitMapping[orgId];
-                    child.cqtUnitId = unitMapping.Where(dict => dict.ContainsKey(priceUnit)).Select(dict => dict[priceUnit]).FirstOrDefault();
-                    child.saleunitId = unitMapping.Where(dict => dict.ContainsKey(saleUnit)).Select(dict => dict[saleUnit]).FirstOrDefault();
-                    child.masterUnitId = unitMapping.Where(dict => dict.ContainsKey(baseUnit)).Select(dict => dict[baseUnit]).FirstOrDefault();
+                    child.cqtUnitId = BaseUnitMapping[priceUnit];
+                }
+                if (BaseUnitMapping.ContainsKey(saleUnit))
+                {
+                    child.saleunitId = BaseUnitMapping[saleUnit];
+                }
+                if (BaseUnitMapping.ContainsKey(baseUnit))
+                {
+                    child.masterUnitId = BaseUnitMapping[baseUnit];
                 }
                 string rate = KDTypeUtil.ToString(entity["FTAXRATE"]);
                 var rateDouble = KDTypeUtil.ToDouble(entity["FTAXRATE"]).ToString(); ;

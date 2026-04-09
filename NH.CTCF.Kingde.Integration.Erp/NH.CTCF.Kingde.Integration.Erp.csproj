@@ -85,9 +85,11 @@
     <Compile Include="Operation\CommonCanelSyncOpreationPlug.cs" />
     <Compile Include="Operation\MaterilSyncYouyouOpreationPlug.cs" />
     <Compile Include="Operation\PurchaseContractSyncYouyouOpreationPlug.cs" />
+    <Compile Include="Operation\PurchaseOrderSyncYouyouOpreationPlug.cs" />
     <Compile Include="Operation\SaleContractSyncYouyouOpreationPlug.cs" />
     <Compile Include="Operation\SaleOrderSyncYouyouOpreationPlug.cs" />
     <Compile Include="Operation\SalesOutboundSyncYouyouOpreationPlug.cs" />
+    <Compile Include="Operation\SalesReturnSyncYouyouOpreationPlug.cs" />
     <Compile Include="Operation\StockSyncYouyouOpreationPlug.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>

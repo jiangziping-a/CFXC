@@ -111,7 +111,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
         /// <param name="taxMap"></param>
         /// <param name="sqlArrary"></param>
         /// <returns></returns>
-        private OperateResult SyncData(string formId, JObject orgMap, string accessToken, string interfaceUrl, DynamicObject dy, Dictionary<string, List<Dictionary<string, string>>> baseUnitMapping, Dictionary<string, List<Dictionary<string, string>>> customerMapping, JObject taxMap, ref IList<string> sqlArrary)
+        private OperateResult SyncData(string formId, JObject orgMap, string accessToken, string interfaceUrl, DynamicObject dy, Dictionary<string, string> baseUnitMapping, Dictionary<string, string> customerMapping, JObject taxMap, ref IList<string> sqlArrary)
         {
             var result = new OperateResult();
             var requestObj = this.MarkRequestObject(dy, orgMap, customerMapping, baseUnitMapping, taxMap);
@@ -197,7 +197,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
         /// 封装请求对象
         /// </summary>
         /// <returns></returns>
-        private SalesOutBillRequestDto MarkRequestObject(DynamicObject dyObject, JObject orgMap, Dictionary<string, List<Dictionary<string, string>>> customerMapping, Dictionary<string, List<Dictionary<string, string>>> baseUnitMapping, JObject taxMap)
+        private SalesOutBillRequestDto MarkRequestObject(DynamicObject dyObject, JObject orgMap, Dictionary<string, string> customerMapping, Dictionary<string, string> baseUnitMapping, JObject taxMap)
         {
             SalesOutBillRequestDto dto = new SalesOutBillRequestDto();
 
@@ -212,10 +212,9 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
             bill.vouchdate = KDTypeUtil.ToDateTime(dyObject["Date"]).ToString("yyyy-MM-dd");
 
             var cusNum = KDTypeUtil.GetDynamicObjectNumber(dyObject["CustomerID"]);
-            if (customerMapping.ContainsKey(orgId))
+            if (customerMapping.ContainsKey(cusNum))
             {
-                var cusMapping = customerMapping[orgId];
-                string erpCusCode = cusMapping.Where(dict => dict.ContainsKey(cusNum)).Select(dict => dict[cusNum]).FirstOrDefault();
+                string erpCusCode = customerMapping[cusNum];
                 bill.cust = erpCusCode;
             }
             bill.receiveAccountingBasis = "st_salesout";
@@ -238,11 +237,10 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                 billEntity.product = erpOrgCode + "_" + KDTypeUtil.GetDynamicObjectNumber(entity["MaterialId"]);
 
                 var baseUnit = KDTypeUtil.GetDynamicObjectNumber(entity["BaseUnitId"]);//主计量单位   
-                if (baseUnitMapping.ContainsKey(orgId))
+                if (baseUnitMapping.ContainsKey(baseUnit))
                 {
-                    var unitMapping = baseUnitMapping[orgId];
-                    billEntity.stockUnit = unitMapping.Where(dict => dict.ContainsKey(baseUnit)).Select(dict => dict[baseUnit]).FirstOrDefault();
-                    billEntity.priceUOM = unitMapping.Where(dict => dict.ContainsKey(baseUnit)).Select(dict => dict[baseUnit]).FirstOrDefault();
+                    billEntity.stockUnit = baseUnitMapping[baseUnit];
+                    billEntity.priceUOM = baseUnitMapping[baseUnit];
                 }
                 billEntity.qty = KDTypeUtil.ToDouble(entity["Qty"]).ToString();
                 var rateDouble = KDTypeUtil.ToDouble(entity["TaxRate"]).ToString();

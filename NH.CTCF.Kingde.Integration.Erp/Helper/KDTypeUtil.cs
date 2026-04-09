@@ -395,14 +395,31 @@ namespace NH.CTCF.Kingde.Integration.Erp.Helper
         /// </summary>
         /// <param name="typeName"></param>
         /// <returns></returns>
-        public static Dictionary<string, List<Dictionary<string, string>>> GetNumMapping(Context ctx, string typeName)
+        public static Dictionary<string, string> GetNumMapping(Context ctx, string typeName)
         {
-            string sql = string.Format(@"select ma.FUseOrgId as UseOrgId,ma.FXingkongNumber as XKNumber,ma.FYouyouNumber as YouyouNumber from F_JT_NumberMapping ma where ma.FDocType='{0}' order by ma.FUseOrgId", typeName);
-            Dictionary<string, List<Dictionary<string, string>>> dict = new Dictionary<string, List<Dictionary<string, string>>>();
+            // 不再按组织ID分组：直接输出 XKNumber -> YouyouNumber。
+            // 若出现重复K（XKNumber重复），则跳过后续重复项（不覆盖既有值）。
+            string sql = string.Format(@"select ma.FXingkongNumber as XKNumber,ma.FYouyouNumber as YouyouNumber from F_JT_NumberMapping ma where ma.FDocType='{0}' order by ma.FUseOrgId", typeName);
+            Dictionary<string, string> dict = new Dictionary<string, string>();
             DynamicObjectCollection dys = DBUtils.ExecuteDynamicObject(ctx, sql);
-            if (dys.Count > 0)
+            if (dys == null || dys.Count == 0)
             {
-                dict = dys.GroupBy(r => r["UseOrgId"].ToString()).ToDictionary(g => g.Key, g => g.Select(r => new Dictionary<string, string> { [r["XKNumber"].ToString()] = r["YouyouNumber"].ToString() }).ToList());
+                return dict;
+            }
+
+            foreach (var r in dys)
+            {
+                string xkNumber = r["XKNumber"] == null ? string.Empty : r["XKNumber"].ToString();
+                string youyouNumber = r["YouyouNumber"] == null ? string.Empty : r["YouyouNumber"].ToString();
+                if (string.IsNullOrWhiteSpace(xkNumber))
+                {
+                    continue;
+                }
+
+                if (!dict.ContainsKey(xkNumber))
+                {
+                    dict.Add(xkNumber, youyouNumber);
+                }
             }
             return dict;
         }
