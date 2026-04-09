@@ -227,7 +227,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                 //    }
                 //}
                 // syncData.useSku = 0;
-                syncData.manageClassCode = groupNumber;
+                syncData.manageClassCode = orgMap[orgNumber].ToString() + "_" + groupNumber;
                 syncData.realProductAttribute = 1;
                 syncData.realProductAttributeType = 1;
                 syncData.deliveryMethod = "1,2,3";
