@@ -143,6 +143,35 @@ namespace NH.CTCF.Kingde.Integration.Erp.Helper
             JCLocalLog.WriteLog(erpBillType, BILLNO + "调用集团审核接口结果：" + cancelResult + "返回报文:" + cancelResponse);
 
         }
+        public static void DoSyncDataAudit_PRICE(Context ctx, DynamicObject Bills, string token, string fromId)
+        {
+            string unAuditUrl = KDTypeUtil.GetConfigKey(ctx, "ErpUnAuditUrl").ToString();
+            string canclAuditUrl = unAuditUrl.ToString() + "?access_token=" + token;
+            string accessToken = GetAssessToken(ctx);
+            var fromMapping = KDTypeUtil.GetConfigKey(ctx, "FromTypeMapping").ToString();
+            JObject fromMap = JsonConvert.DeserializeObject<JObject>(fromMapping);
+            var tableMapping = KDTypeUtil.GetConfigKey(ctx, "TableMapping").ToString();
+            JObject tableMap = JsonConvert.DeserializeObject<JObject>(tableMapping);
+            var erpKeyMapping = KDTypeUtil.GetConfigKey(ctx, "ErpKeyMapping").ToString();
+            JObject erpKeyMap = JsonConvert.DeserializeObject<JObject>(erpKeyMapping);
+            Dictionary<string, string> requestParam = new Dictionary<string, string>();
+            string tableName = tableMap[fromId].ToString();//表名
+            string erpKey = erpKeyMap[fromId].ToString();//集团对应单据主键字段名
+            string erpBillType = fromMap[fromId].ToString();//集团对单据类型编码
+
+            string billId = KDTypeUtil.ToString(Bills["Id"]);
+            string BILLNO = KDTypeUtil.ToString(Bills["Number"]);
+
+            CancelDto cdto = new CancelDto();
+            cdto.data = new CancelData() { srcbilltype = erpBillType, srcid = billId, isaudit = true };
+
+            string cancelStr = JsonConvert.SerializeObject(cdto);
+            JCLocalLog.WriteLog(erpBillType, BILLNO + ":调用集团审核接口送报文:" + cancelStr);
+            string cancelResponse = string.Empty;
+            bool cancelResult = HttpHelper.DoPostApi(canclAuditUrl, requestParam, cancelStr, ref cancelResponse, "application/json");
+            JCLocalLog.WriteLog(erpBillType, BILLNO + "调用集团审核接口结果：" + cancelResult + "返回报文:" + cancelResponse);
+
+        }
         /// <summary>
         /// 小数位数处理
         /// </summary>
@@ -178,6 +207,38 @@ namespace NH.CTCF.Kingde.Integration.Erp.Helper
                 code = obj["code"]?.Value<string>() ?? string.Empty;
                 message = obj["message"]?.Value<string>() ?? string.Empty;
                 erpCid = obj["data"]?["id"]?.Value<string>() ?? string.Empty;
+                return !string.IsNullOrEmpty(code) || !string.IsNullOrEmpty(message) || !string.IsNullOrEmpty(erpCid);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static bool TryParseCommonErpResponse_contract(string responseStr, out string code, out string message, out string erpCid)
+        {
+            code = string.Empty;
+            message = string.Empty;
+            erpCid = string.Empty;
+            if (string.IsNullOrWhiteSpace(responseStr))
+            {
+                return false;
+            }
+            try
+            {
+                JObject obj = JObject.Parse(responseStr);
+                code = obj["code"]?.Value<string>() ?? string.Empty;
+                message = obj["msg"]?.Value<string>() ?? string.Empty;
+                string dataStr = obj["data"]?.Value<string>() ?? string.Empty;
+                if (!string.IsNullOrWhiteSpace(dataStr))
+                {
+                    JObject dataObj = JObject.Parse(dataStr);
+                    erpCid = dataObj["id"]?.Value<string>() ?? string.Empty;
+                }
+                else
+                {
+                    message = "数据同步成功，财务系统未返回对应的合同主键!";
+                }
                 return !string.IsNullOrEmpty(code) || !string.IsNullOrEmpty(message) || !string.IsNullOrEmpty(erpCid);
             }
             catch

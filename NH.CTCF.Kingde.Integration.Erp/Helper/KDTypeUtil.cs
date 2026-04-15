@@ -423,5 +423,31 @@ namespace NH.CTCF.Kingde.Integration.Erp.Helper
             }
             return dict;
         }
+
+        public static Dictionary<string, string> GetPesonDeptMsg(Context ctx, string mastId)
+        {
+            Dictionary<string, string> dict = new Dictionary<string, string>();
+            string sql = string.Format(@"SELECT EMP.FNUMBER AS PNUMBER,EMPL.FNAME AS PNAME,DEP.FNUMBER AS DNUMBER,DEPL.FNAME AS DNAME FROM T_BD_STAFF STA
+                                         LEFT JOIN T_HR_EMPINFO EMP ON EMP.FID = STA.FEMPINFOID LEFT JOIN T_HR_EMPINFO_L EMPL ON EMP.FID =EMPL.FID 
+                                        LEFT JOIN T_BD_DEPARTMENT DEP ON DEP.FDEPTID=STA.FDEPTID LEFT JOIN T_BD_DEPARTMENT_L DEPL ON DEP.FDEPTID=DEPL.FDEPTID
+                                         WHERE STA.FMASTERID={0}", mastId);
+            DynamicObjectCollection dys = DBUtils.ExecuteDynamicObject(ctx, sql);
+            if (dys == null || dys.Count == 0)
+            {
+                return dict;
+            }
+            foreach (var r in dys)
+            {
+                string PNUM = r["PNUMBER"] == null ? string.Empty : r["PNUMBER"].ToString();
+                string DNUM = r["DNUMBER"] == null ? string.Empty : r["DNUMBER"].ToString();
+                string PNAM = r["PNAME"] == null ? string.Empty : r["PNAME"].ToString();
+                string DNAM = r["DNAME"] == null ? string.Empty : r["DNAME"].ToString();
+                dict.Add("Pnumber", PNUM);
+                dict.Add("Dnumber", DNUM);
+                dict.Add("Pname", PNAM);
+                dict.Add("Dname", DNAM);
+            }
+            return dict;
+        }
     }
 }
