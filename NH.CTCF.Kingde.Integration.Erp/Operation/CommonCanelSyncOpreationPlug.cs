@@ -1,4 +1,4 @@
-﻿using Kingdee.BOS;
+using Kingdee.BOS;
 using Kingdee.BOS.App.Core;
 using Kingdee.BOS.Core.DynamicForm.PlugIn;
 using Kingdee.BOS.Core.DynamicForm.PlugIn.Args;
@@ -26,6 +26,9 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
         {
             base.OnPreparePropertys(e);
             e.FieldKeys.Add("FErpRetrunMsg");
+            e.FieldKeys.Add("FErpOutBillId");
+            e.FieldKeys.Add("FErpReceID");
+            e.FieldKeys.Add("FErpSalesRetrunID");
         }
 
         /// <summary>
@@ -35,7 +38,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
         public override void EndOperationTransaction(EndOperationTransactionArgs e)
         {
             base.EndOperationTransaction(e);
-            string formId = this.BusinessInfo.GetForm().Id;//获取FromId
+            string formId = this.BusinessInfo.GetForm().Id;//获取FromId 
             IList<string> sqlArrary = new List<string>();
             #region 相关参数获取
             string accessToken = BizCommonHelper.GetAssessToken(this.Context);
@@ -45,23 +48,63 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
             JObject tableMap = JsonConvert.DeserializeObject<JObject>(tableMapping);
             var erpKeyMapping = KDTypeUtil.GetConfigKey(this.Context, "ErpKeyMapping").ToString();
             JObject erpKeyMap = JsonConvert.DeserializeObject<JObject>(erpKeyMapping);
+            var EntityKeyMapping = KDTypeUtil.GetConfigKey(this.Context, "EntityKeyMapping").ToString();
+            JObject entityKeyMap = JsonConvert.DeserializeObject<JObject>(EntityKeyMapping);
+
 
             string tableName = tableMap[formId].ToString();//表名
             string erpKey = erpKeyMap[formId].ToString();//集团对应单据主键字段名
+            string entityKey = entityKeyMap[formId].ToString();//单据明细标识对应关系
             string erpBillType = fromMap[formId].ToString();//集团对单据类型编码
 
             string unAuditUrl = KDTypeUtil.GetConfigKey(this.Context, "ErpUnAuditUrl").ToString();
             string deleteUrl = KDTypeUtil.GetConfigKey(this.Context, "ErpDelUrl").ToString();
+
+            DynamicObject[] Bills = BizCommonHelper.GetBillData(this.Context, e.DataEntitys, formId);
             #endregion
-            foreach (DynamicObject dy in e.DataEntitys)
+            foreach (DynamicObject dy in Bills)
             {
                 string errorMsg = string.Empty;
                 string syncMsg = KDTypeUtil.ToString(dy["FErpRetrunMsg"]);
                 string billId = KDTypeUtil.ToString(dy["Id"]);
-                string BILLNO = KDTypeUtil.ToString(dy["BILLNO"]);
+                string BILLNO = string.Empty;
+                if (dy.Contains("BILLNO"))
+                {
+                    BILLNO = KDTypeUtil.ToString(dy["BILLNO"]);
+                }
+                else
+                {
+                    BILLNO = KDTypeUtil.ToString(dy["Number"]);
+                }
                 if ("同步成功".Equals(syncMsg))
                 {
-                    bool isSucess = SyncData(BILLNO, unAuditUrl, deleteUrl, accessToken, erpBillType, billId, ref errorMsg);
+                    string erpOutBillId = string.Empty;
+                    if (dy.Contains(erpKey))
+                    {
+                        erpOutBillId = KDTypeUtil.ToString(dy[erpKey]);
+                    }
+                    var erpIds = new List<string>();
+                    if (erpOutBillId.Split(',').Length == 0)
+                    {
+                        erpIds.Add(billId);
+                    }
+                    else
+                    {
+                        DynamicObjectCollection entitys = dy[entityKey] as DynamicObjectCollection;
+                        foreach (var entityDy in entitys)
+                        {
+                            erpIds.Add(entityDy["Id"]?.ToString());
+                        }
+                    }
+                    bool isSucess = true;
+                    foreach (string srcId in erpIds)
+                    {
+                        if (!SyncData(BILLNO, unAuditUrl, deleteUrl, accessToken, erpBillType, srcId, ref errorMsg))
+                        {
+                            isSucess = false;
+                            break;
+                        }
+                    }
                     if (isSucess)
                     {
                         string sql = string.Format(@" update {0} set {1}='',FErpRetrunMsg='',FErpSyncDateTime=null where fid={2}", tableName, erpKey, billId);
@@ -79,14 +122,17 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
             }
         }
 
-        private bool SyncData(string BILLNO, string unAuditUrl, string deleteUrl, string accessToken, string erpBillType, string billId, ref string errorMsg)
+        /// <summary>
+        /// 集团反审核并删除；<paramref name="srcid"/> 与同步推送时对方用于定位单据的标识一致（可为金蝶主键、分单明细行Id或集团返回的id，视对接约定）。
+        /// </summary>
+        public static bool SyncData(string BILLNO, string unAuditUrl, string deleteUrl, string accessToken, string erpBillType, string srcid, ref string errorMsg)
         {
             bool isSucess = true;
             string canclAuditUrl = unAuditUrl.ToString() + "?access_token=" + accessToken;
             string deltUrl = deleteUrl.ToString() + "?access_token=" + accessToken;
             Dictionary<string, string> requestParam = new Dictionary<string, string>();
             CancelDto cdto = new CancelDto();
-            cdto.data = new CancelData() { srcbilltype = erpBillType, srcid = billId, isaudit = false };
+            cdto.data = new CancelData() { srcbilltype = erpBillType, srcid = srcid, isaudit = false };
             string cancelStr = JsonConvert.SerializeObject(cdto);
             JCLocalLog.WriteLog(erpBillType, BILLNO + ":调用集团反审核接口送报文:" + cancelStr);
             string cancelResponse = string.Empty;
@@ -100,7 +146,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                 if (cancelDto.code == 200)
                 {
                     DeleteDto deleteDto = new DeleteDto();
-                    deleteDto.data = new DeleteData() { srcbilltype = erpBillType, srcid = billId };
+                    deleteDto.data = new DeleteData() { srcbilltype = erpBillType, srcid = srcid };
                     string delStr = JsonConvert.SerializeObject(deleteDto);
                     JCLocalLog.WriteLog(erpBillType, BILLNO + ":调用集团删除接口送报文:" + delStr);
                     string delResponse = string.Empty;

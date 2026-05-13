@@ -173,7 +173,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
             foreach (var entity in entitys)
             {
                 var orderEntity = new OrderDetail();
-                orderEntity.ProductId = erpOrgCode + "_" + KDTypeUtil.GetDynamicObjectNumber(entity["MaterialId"]);
+                orderEntity.ProductId = "C030_" + KDTypeUtil.GetDynamicObjectNumber(entity["MaterialId"]);
                 orderEntity.SubQty = KDTypeUtil.ToDouble(entity["Qty"]).ToString();
                 orderEntity.Qty = KDTypeUtil.ToDouble(entity["Qty"]).ToString();
                 orderEntity.StockOrgId = erpOrgCode;
@@ -242,7 +242,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                     if (code == "200")
                     {
                         JToken data = obj["data"];
-                        string erpCid = data["id"]?.Value<string>();
+                        string erpCid = data["code"]?.Value<string>();
                         string sql = String.Format(@"update T_SAL_ORDER set FErpOrderId = '{0}',FErpRetrunMsg='{1}',FErpSyncDateTime=GETDATE() where FID='{2}'",
                                                     erpCid, "同步成功", dyObject["Id"].ToString());
                         sqlArrary.Add(sql);

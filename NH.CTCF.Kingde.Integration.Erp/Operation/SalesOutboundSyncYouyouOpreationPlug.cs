@@ -1,4 +1,4 @@
-﻿using Kingdee.BOS.App.Core;
+using Kingdee.BOS.App.Core;
 using Kingdee.BOS.Core.DynamicForm;
 using Kingdee.BOS.Core.DynamicForm.PlugIn;
 using Kingdee.BOS.Core.DynamicForm.PlugIn.Args;
@@ -31,6 +31,8 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
             string orgMappingStr = KDTypeUtil.GetConfigKey(this.Context, "ErpOrgMapping").ToString();
             string taxMappingStr = KDTypeUtil.GetConfigKey(this.Context, "ErpTaxMapping").ToString();
             string accessToken = string.Empty;
+            string unAuditUrl = KDTypeUtil.GetConfigKey(this.Context, "ErpUnAuditUrl").ToString();
+            string deleteUrl = KDTypeUtil.GetConfigKey(this.Context, "ErpDelUrl").ToString();
             IList<string> sqlArrary = new List<string>();
             #endregion
             IOperationResult result = new OperationResult();
@@ -72,15 +74,17 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
 
             JObject orgMap = JsonConvert.DeserializeObject<JObject>(orgMappingStr);
             JObject taxMap = JsonConvert.DeserializeObject<JObject>(taxMappingStr);
+            JObject fromMap = JsonConvert.DeserializeObject<JObject>(KDTypeUtil.GetConfigKey(this.Context, "FromTypeMapping").ToString());
+            string erpBillType = fromMap[formId].ToString();
             var BaseUnitMapping = KDTypeUtil.GetNumMapping(this.Context, "计量单位");
             var CustomerMapping = KDTypeUtil.GetNumMapping(this.Context, "客户");
             DynamicObject[] Bills = BizCommonHelper.GetBillData(this.Context, e.DataEntitys, formId);
             foreach (DynamicObject dy in Bills)
             {
-                string erpId = KDTypeUtil.ToString(dy["FErpOrderID"]);
+                string erpId = KDTypeUtil.ToString(dy["FErpOutBillId"]);
                 if (string.IsNullOrWhiteSpace(erpId))
                 {
-                    var syncResult = this.SyncData(formId, orgMap, accessToken, interfaceUrl, dy, BaseUnitMapping, CustomerMapping, taxMap, ref sqlArrary);
+                    var syncResult = this.SyncData(formId, orgMap, accessToken, interfaceUrl, unAuditUrl, deleteUrl, erpBillType, dy, BaseUnitMapping, CustomerMapping, taxMap, ref sqlArrary);
                     result.OperateResult.Add(syncResult);
                 }
                 else
@@ -111,20 +115,44 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
         /// <param name="taxMap"></param>
         /// <param name="sqlArrary"></param>
         /// <returns></returns>
-        private OperateResult SyncData(string formId, JObject orgMap, string accessToken, string interfaceUrl, DynamicObject dy, Dictionary<string, string> baseUnitMapping, Dictionary<string, string> customerMapping, JObject taxMap, ref IList<string> sqlArrary)
+        private OperateResult SyncData(string formId, JObject orgMap, string accessToken, string interfaceUrl, string unAuditUrl, string deleteUrl, string erpBillType, DynamicObject dy, Dictionary<string, string> baseUnitMapping, Dictionary<string, string> customerMapping, JObject taxMap, ref IList<string> sqlArrary)
         {
             var result = new OperateResult();
-            var requestObj = this.MarkRequestObject(dy, orgMap, customerMapping, baseUnitMapping, taxMap);
-            string requestStr = JsonConvert.SerializeObject(requestObj);
-            JCLocalLog.WriteLog(MateDataName, MateDataName + "同步集团推送报文:" + requestStr);
-            Dictionary<string, string> requestParam = new Dictionary<string, string>();
-            string responseStr = string.Empty;
-            string url = interfaceUrl.ToString() + "?access_token=" + accessToken;
-            bool isScceuss = HttpHelper.DoPostApi(url, requestParam, requestStr, ref responseStr, "application/json");
-            JCLocalLog.WriteLog(MateDataName, MateDataName + "同步集团接口调用结果" + isScceuss + "返回报文:" + responseStr);
-            #region 返回结果处理
-            if (isScceuss)
+            string billNo = KDTypeUtil.ToString(dy["BILLNO"]);
+            string fid = dy["Id"].ToString();
+            var successErpIds = new List<string>();
+            DynamicObjectCollection entitys = dy["SAL_OUTSTOCKENTRY"] as DynamicObjectCollection;
+            if (entitys == null || entitys.Count == 0)
             {
+                string sqlEmpty = String.Format(@"update T_SAL_OUTSTOCK set FErpOutBillId = '{0}',FErpRetrunMsg='{1}',FErpSyncDateTime=GETDATE() where FID='{2}'",
+                    string.Empty, "同步失败：无明细行", fid);
+                sqlArrary.Add(sqlEmpty);
+                return new OperateResult()
+                {
+                    SuccessStatus = false,
+                    Message = "同步失败：无明细行",
+                    MessageType = MessageType.Warning,
+                    PKValue = 0,
+                };
+            }
+            string url = interfaceUrl.ToString() + "?access_token=" + accessToken;
+            Dictionary<string, string> requestParam = new Dictionary<string, string>();
+            string lastFailMessage = string.Empty;
+            bool anyHttpFail = false;
+            foreach (DynamicObject entryLine in entitys)
+            {
+                var requestObj = this.MarkRequestObject(dy, orgMap, customerMapping, baseUnitMapping, taxMap, entryLine);
+                string requestStr = JsonConvert.SerializeObject(requestObj);
+                JCLocalLog.WriteLog(MateDataName, MateDataName + "拆单同步推送报文(明细Id=" + entryLine["Id"] + "):" + requestStr);
+                string responseStr = string.Empty;
+                bool isScceuss = HttpHelper.DoPostApi(url, requestParam, requestStr, ref responseStr, "application/json");
+                JCLocalLog.WriteLog(MateDataName, MateDataName + "拆单同步接口调用结果" + isScceuss + "返回报文:" + responseStr);
+                if (!isScceuss)
+                {
+                    anyHttpFail = true;
+                    lastFailMessage = responseStr;
+                    break;
+                }
                 try
                 {
                     JObject obj = JObject.Parse(responseStr);
@@ -134,88 +162,87 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                     {
                         JToken data = obj["data"];
                         string erpCid = data["id"]?.Value<string>();
-                        string sql = String.Format(@"update T_SAL_OUTSTOCK set FErpOutBillId = '{0}',FErpRetrunMsg='{1}',FErpSyncDateTime=GETDATE() where FID='{2}'",
-                                                    erpCid, "同步成功", dy["Id"].ToString());
-                        sqlArrary.Add(sql);
-                        //调用审核接口
-                        BizCommonHelper.DoSyncDataAudit(this.Context, dy, accessToken, formId);
-
-
-                        result = new OperateResult()
+                        if (string.IsNullOrWhiteSpace(erpCid))
                         {
-                            SuccessStatus = true,
-                            Message = "同步成功",
-                            MessageType = MessageType.Normal,
-                            PKValue = 0,
-                        };
+                            lastFailMessage = "集团返回成功但未解析到data.id";
+                            break;
+                        }
+                        successErpIds.Add(erpCid);
+                        BizCommonHelper.DoSyncDataAudit(this.Context, dy, accessToken, formId, erpCid);
                     }
                     else
                     {
-                        string sql = String.Format(@"update T_SAL_OUTSTOCK set FErpOutBillId = '{0}',FErpRetrunMsg='{1}',FErpSyncDateTime=GETDATE() where FID='{2}'",
-                                                    string.Empty, "同步失败：" + message, dy["Id"].ToString());
-                        sqlArrary.Add(sql);
-                        result = new OperateResult()
-                        {
-                            SuccessStatus = false,
-                            Message = "同步失败：" + message,
-                            MessageType = MessageType.Warning,
-                            PKValue = 0,
-                        };
+                        lastFailMessage = message;
+                        break;
                     }
                 }
                 catch (Exception ex)
                 {
-                    string sql = String.Format(@"update T_SAL_OUTSTOCK set FErpOutBillId = '{0}',FErpRetrunMsg='{1}',FErpSyncDateTime=GETDATE() where FID='{2}'",
-                                                   string.Empty, "同步失败：" + ex.Message, dy["Id"].ToString());
-                    sqlArrary.Add(sql);
-                    result = new OperateResult()
-                    {
-                        SuccessStatus = false,
-                        Message = "同步失败：" + ex.Message,
-                        MessageType = MessageType.Warning,
-                        PKValue = 0,
-                    };
+                    lastFailMessage = ex.Message;
+                    break;
                 }
+            }
+            if (successErpIds.Count == entitys.Count && !anyHttpFail && string.IsNullOrEmpty(lastFailMessage))
+            {
+                string joined = string.Join(",", successErpIds);
+                string sql = String.Format(@"update T_SAL_OUTSTOCK set FErpOutBillId = '{0}',FErpRetrunMsg='{1}',FErpSyncDateTime=GETDATE() where FID='{2}'",
+                    joined, "同步成功", fid);
+                sqlArrary.Add(sql);
+                result = new OperateResult()
+                {
+                    SuccessStatus = true,
+                    Message = "同步成功",
+                    MessageType = MessageType.Normal,
+                    PKValue = 0,
+                };
             }
             else
             {
+                foreach (string erpRid in successErpIds)
+                {
+                    string rollbackErr = string.Empty;
+                    if (!CommonCanelSyncOpreationPlug.SyncData(billNo, unAuditUrl, deleteUrl, accessToken, erpBillType, erpRid, ref rollbackErr))
+                    {
+                        JCLocalLog.WriteLog(MateDataName, MateDataName + "拆单失败回滚集团单据失败,erpId=" + erpRid + "," + rollbackErr);
+                    }
+                }
+                string failDetail = anyHttpFail ? ("HTTP/网络失败：" + lastFailMessage) : ("同步失败：" + lastFailMessage);
                 string sql = String.Format(@"update T_SAL_OUTSTOCK set FErpOutBillId = '{0}',FErpRetrunMsg='{1}',FErpSyncDateTime=GETDATE() where FID='{2}'",
-                                               string.Empty, "同步失败：" + responseStr, dy["Id"].ToString());
+                    string.Empty, failDetail, fid);
                 sqlArrary.Add(sql);
                 result = new OperateResult()
                 {
                     SuccessStatus = false,
-                    Message = "同步失败：" + responseStr,
+                    Message = failDetail,
                     MessageType = MessageType.Warning,
                     PKValue = 0,
                 };
             }
-            #endregion
             return result;
         }
         /// <summary>
         /// 封装请求对象
         /// </summary>
         /// <returns></returns>
-        private SalesOutBillRequestDto MarkRequestObject(DynamicObject dyObject, JObject orgMap, Dictionary<string, string> customerMapping, Dictionary<string, string> baseUnitMapping, JObject taxMap)
+        /// <summary>
+        /// 按单条明细拆单封装请求：对方主表及明细关联标识均使用金蝶明细行内码；仓库取当前明细仓库。
+        /// </summary>
+        private SalesOutBillRequestDto MarkRequestObject(DynamicObject dyObject, JObject orgMap, Dictionary<string, string> customerMapping, Dictionary<string, string> baseUnitMapping, JObject taxMap, DynamicObject entryLine)
         {
             SalesOutBillRequestDto dto = new SalesOutBillRequestDto();
-
             var bill = new SalesOutBill();
-
-            var orgNumber = KDTypeUtil.GetDynamicObjectNumber(dyObject["SaleOrgId"]);//销售组织编码
-            var orgId = KDTypeUtil.GetDynamicObjectid(dyObject["SaleOrgId"]);//销售组织Id
-            var erpOrgCode = orgMap[orgNumber].ToString();//集团对应组织编码
+            var orgNumber = KDTypeUtil.GetDynamicObjectNumber(dyObject["SaleOrgId"]);
+            var erpOrgCode = orgMap[orgNumber].ToString();
+            string lineId = entryLine["Id"].ToString();
 
             bill.org = erpOrgCode;
-            bill.code = dyObject["BILLNO"]?.ToString();
+            bill.code = dyObject["BILLNO"]?.ToString() + "_" + lineId;
             bill.vouchdate = KDTypeUtil.ToDateTime(dyObject["Date"]).ToString("yyyy-MM-dd");
 
             var cusNum = KDTypeUtil.GetDynamicObjectNumber(dyObject["CustomerID"]);
             if (customerMapping.ContainsKey(cusNum))
             {
-                string erpCusCode = customerMapping[cusNum];
-                bill.cust = erpCusCode;
+                bill.cust = customerMapping[cusNum];
             }
             bill.receiveAccountingBasis = "st_salesout";
             bill.salesoutAccountingMethod = "invoiceConfirm";
@@ -225,39 +252,32 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
             bill.srcBillType = "2";
             bill.natCurrency = "CNY";
             bill.currency = "CNY";
-            SaleOutBillId billId = new SaleOutBillId() { JD015 = dyObject["Id"].ToString() };
-            bill.salesOutDefineCharacter = billId;
+            bill.bustype = "A30001";
+            bill.salesOutDefineCharacter = new SaleOutBillId() { JD015 = lineId };
             bill._status = "Insert";
+            bill.warehouse = KDTypeUtil.GetDynamicObjectNumber(entryLine["StockID"]);
 
-            List<SalesOutBillEntity> datils = new List<SalesOutBillEntity>();
-            DynamicObjectCollection entitys = dyObject["SAL_OUTSTOCKENTRY"] as DynamicObjectCollection;
-            foreach (var entity in entitys)
+            var billEntity = new SalesOutBillEntity();
+            billEntity.product = erpOrgCode + "_" + KDTypeUtil.GetDynamicObjectNumber(entryLine["MaterialId"]);
+            var baseUnit = KDTypeUtil.GetDynamicObjectNumber(entryLine["BaseUnitId"]);
+            if (baseUnitMapping.ContainsKey(baseUnit))
             {
-                var billEntity = new SalesOutBillEntity();
-                billEntity.product = erpOrgCode + "_" + KDTypeUtil.GetDynamicObjectNumber(entity["MaterialId"]);
-
-                var baseUnit = KDTypeUtil.GetDynamicObjectNumber(entity["BaseUnitId"]);//主计量单位   
-                if (baseUnitMapping.ContainsKey(baseUnit))
-                {
-                    billEntity.stockUnit = baseUnitMapping[baseUnit];
-                    billEntity.priceUOM = baseUnitMapping[baseUnit];
-                }
-                billEntity.qty = KDTypeUtil.ToDouble(entity["Qty"]).ToString();
-                var rateDouble = KDTypeUtil.ToDouble(entity["TaxRate"]).ToString();
-                billEntity.taxRate = rateDouble;
-                billEntity.taxId = taxMap[rateDouble].ToString();
-                billEntity.invExchRate = "1";
-                billEntity.oriSum = BizCommonHelper.TruncateDecimal(KDTypeUtil.ToDecimal(entity["AllAmount_LC"]), 2).ToString();
-                billEntity.invPriceExchRate = "1";
-                billEntity.taxUnitPriceTag = true;
-                billEntity.unitExchangeType = "0";
-                var entityIds = new SaleOutEntityId() { JD016 = entity["Id"].ToString(), JD017 = dyObject["Id"].ToString(), JD018 = entity["Id"].ToString() };
-                billEntity.salesOutsDefineCharacter = entityIds;
-                billEntity.source = "2";
-                billEntity._status = "Insert";
-                datils.Add(billEntity);
+                billEntity.stockUnit = baseUnitMapping[baseUnit];
+                billEntity.priceUOM = baseUnitMapping[baseUnit];
             }
-            bill.details = datils;
+            billEntity.qty = KDTypeUtil.ToDouble(entryLine["RealQty"]).ToString();
+            var rateDouble = KDTypeUtil.ToDouble(entryLine["TaxRate"]).ToString();
+            billEntity.taxRate = "1";
+            billEntity.taxId = taxMap[rateDouble].ToString();
+            billEntity.invExchRate = "1";
+            billEntity.oriSum = BizCommonHelper.TruncateDecimal(KDTypeUtil.ToDecimal(entryLine["AllAmount_LC"]), 2).ToString();
+            billEntity.invPriceExchRate = "1";
+            billEntity.taxUnitPriceTag = true;
+            billEntity.unitExchangeType = "0";
+            billEntity.salesOutsDefineCharacter = new SaleOutEntityId() { JD016 = lineId, JD017 = lineId, JD018 = lineId };
+            billEntity.source = "2";
+            billEntity._status = "Insert";
+            bill.details = new List<SalesOutBillEntity> { billEntity };
             dto.data = bill;
             return dto;
         }

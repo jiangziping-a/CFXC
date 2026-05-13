@@ -1,4 +1,4 @@
-﻿using Kingdee.BOS;
+using Kingdee.BOS;
 using Kingdee.BOS.Core.Metadata;
 using Kingdee.BOS.Orm.DataEntity;
 using Kingdee.BOS.ServiceHelper;
@@ -116,6 +116,14 @@ namespace NH.CTCF.Kingde.Integration.Erp.Helper
         /// <param name="token"></param>
         public static void DoSyncDataAudit(Context ctx, DynamicObject Bills, string token, string fromId)
         {
+            DoSyncDataAudit(ctx, Bills, token, fromId, KDTypeUtil.ToString(Bills["Id"]));
+        }
+
+        /// <summary>
+        /// 调用集团审核接口；<paramref name="auditSrcId"/> 为对方审核定位用主键（分单同步时传集团返回的单据 id）。
+        /// </summary>
+        public static void DoSyncDataAudit(Context ctx, DynamicObject Bills, string token, string fromId, string auditSrcId)
+        {
             string unAuditUrl = KDTypeUtil.GetConfigKey(ctx, "ErpUnAuditUrl").ToString();
             string canclAuditUrl = unAuditUrl.ToString() + "?access_token=" + token;
             string accessToken = GetAssessToken(ctx);
@@ -130,7 +138,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Helper
             string erpKey = erpKeyMap[fromId].ToString();//集团对应单据主键字段名
             string erpBillType = fromMap[fromId].ToString();//集团对单据类型编码
 
-            string billId = KDTypeUtil.ToString(Bills["Id"]);
+            string billId = string.IsNullOrWhiteSpace(auditSrcId) ? KDTypeUtil.ToString(Bills["Id"]) : auditSrcId;
             string BILLNO = KDTypeUtil.ToString(Bills["BILLNO"]);
 
             CancelDto cdto = new CancelDto();
@@ -206,7 +214,35 @@ namespace NH.CTCF.Kingde.Integration.Erp.Helper
                 JObject obj = JObject.Parse(responseStr);
                 code = obj["code"]?.Value<string>() ?? string.Empty;
                 message = obj["message"]?.Value<string>() ?? string.Empty;
-                erpCid = obj["data"]?["id"]?.Value<string>() ?? string.Empty;
+                erpCid = obj["data"]?["code"]?.Value<string>() ?? string.Empty;
+                return !string.IsNullOrEmpty(code) || !string.IsNullOrEmpty(message) || !string.IsNullOrEmpty(erpCid);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static bool TryParseCommonErpResponse_producation(string responseStr, out string code, out string message, out string erpCid)
+        {
+            code = string.Empty;
+            message = string.Empty;
+            erpCid = string.Empty;
+            if (string.IsNullOrWhiteSpace(responseStr))
+            {
+                return false;
+            }
+            try
+            {
+                JObject obj = JObject.Parse(responseStr);
+                code = obj["code"]?.Value<string>() ?? string.Empty;
+                message = obj["message"]?.Value<string>() ?? string.Empty;
+                var failCount = obj["data"]?["failCount"]?.Value<string>() ?? string.Empty;
+                if (failCount.Equals("1"))
+                {
+                    message = obj["data"]?["messages"]?[0].Value<string>() ?? string.Empty;
+                }
+                erpCid = obj["data"]?["infos"]?[0]["code"].Value<string>() ?? string.Empty;
                 return !string.IsNullOrEmpty(code) || !string.IsNullOrEmpty(message) || !string.IsNullOrEmpty(erpCid);
             }
             catch
@@ -233,7 +269,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Helper
                 if (!string.IsNullOrWhiteSpace(dataStr))
                 {
                     JObject dataObj = JObject.Parse(dataStr);
-                    erpCid = dataObj["id"]?.Value<string>() ?? string.Empty;
+                    erpCid = dataObj["code"]?.Value<string>() ?? string.Empty;
                 }
                 else
                 {

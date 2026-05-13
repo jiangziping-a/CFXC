@@ -106,12 +106,51 @@ namespace NH.CTCF.Kingde.Integration.Erp.Helper
                 msg = HttpUtility.HtmlDecode(stream.ReadToEnd());
                 stream.Close();
             }
+            catch (WebException ex)
+            {
+                // 非2xx状态时，接口错误详情通常在 ex.Response 的响应体中
+                msg = ReadResponseBody(ex.Response);
+                if (string.IsNullOrWhiteSpace(msg))
+                {
+                    msg = ex.ToString();
+                }
+                result = false;
+            }
             catch (Exception ex)
             {
                 msg = ex.ToString();
                 result = false;
             }
             return result;
+        }
+        /// <summary>
+        /// 读取HTTP错误响应体，便于返回接口实际报错信息
+        /// </summary>
+        private static string ReadResponseBody(WebResponse response)
+        {
+            if (response == null)
+            {
+                return string.Empty;
+            }
+            try
+            {
+                using (response)
+                using (Stream stream = response.GetResponseStream())
+                {
+                    if (stream == null)
+                    {
+                        return string.Empty;
+                    }
+                    using (StreamReader reader = new StreamReader(stream))
+                    {
+                        return HttpUtility.HtmlDecode(reader.ReadToEnd());
+                    }
+                }
+            }
+            catch
+            {
+                return string.Empty;
+            }
         }
         public static bool DoGetApi(string url, Dictionary<string, object> header, ref string msg)
         {

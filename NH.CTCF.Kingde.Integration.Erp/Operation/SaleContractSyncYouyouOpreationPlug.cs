@@ -199,7 +199,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
             foreach (DynamicObject entity in entitys)
             {
                 SaleEntitys child = new SaleEntitys();
-                child.productId = erpOrgCode + "_" + KDTypeUtil.GetDynamicObjectNumber(entity["MaterialId"]);
+                child.productId = "C030_" + KDTypeUtil.GetDynamicObjectNumber(entity["MaterialId"]);
                 child.subQty = KDTypeUtil.ToDecimal(entity["Qty"]);
                 child.qty = KDTypeUtil.ToDecimal(entity["FPRICEUNITQTY"]);
                 child.priceQty = KDTypeUtil.ToDecimal(entity["FPRICEUNITQTY"]);
@@ -240,6 +240,8 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                 child.contractObjectDefineCharacter = new SaleEntityId() { JD016 = entity["Id"].ToString() };
                 childList.Add(child);
 
+
+
             }
             bill.childs = childList;
             #endregion
@@ -264,7 +266,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                     if (code == "200")
                     {
                         JToken data = obj["data"];
-                        string erpCid = data["id"]?.Value<string>();
+                        string erpCid = data["code"]?.Value<string>();
                         string sql = String.Format(@"update T_CRM_CONTRACT set FErContractID = '{0}',FErpRetrunMsg='{1}',FErpSyncDateTime=GETDATE() where FID='{2}'",
                                                     erpCid, "同步成功", dyObject["Id"].ToString());
                         sqlArrary.Add(sql);

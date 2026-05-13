@@ -84,8 +84,14 @@
     <Compile Include="Model\StockResponseDto.cs" />
     <Compile Include="Operation\CommonCanelSyncOpreationPlug.cs" />
     <Compile Include="Operation\MaterilSyncYouyouOpreationPlug.cs" />
+    <Compile Include="Operation\PaymentBillSyncYouyouOperationPlug.cs" />
+    <Compile Include="Operation\ProductionOrderSyncYouyouOperationPlug.cs" />
+    <Compile Include="Operation\ProductionRequisitionSyncYouyouOperationPlug.cs" />
+    <Compile Include="Operation\ProductionWarehousSyncYouyouOperationPlug.cs" />
     <Compile Include="Operation\PurchaseOrderSyncYouyouOpreationPlug.cs" />
     <Compile Include="Operation\PurchasePriceSyncYouyouOperationPlug.cs" />
+    <Compile Include="Operation\PurchaseReceSyncYouyouOpreationPlug.cs" />
+    <Compile Include="Operation\PurchaseReturnSyncYouyouOpreationPlug.cs" />
     <Compile Include="Operation\SaleContractSyncYouyouOpreationPlug.cs" />
     <Compile Include="Operation\SaleOrderSyncYouyouOpreationPlug.cs" />
     <Compile Include="Operation\SalesOutboundSyncYouyouOpreationPlug.cs" />
