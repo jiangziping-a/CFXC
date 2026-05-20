@@ -22,6 +22,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
         public static string MateDataName = "付款单";
         public override void AfterExecuteOperationTransaction(AfterExecuteOperationTransaction e)
         {
+            base.AfterExecuteOperationTransaction(e);
             DBService dbService = new DBService();
             string formId = this.BusinessInfo.GetForm().Id;
             #region 同步所需关键参数

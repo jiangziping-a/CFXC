@@ -121,11 +121,15 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
             GetTableAndKey(formId, out tableName, out erpKey);
             var staffId = KDTypeUtil.GetDynamicObjectid(dyObject["FSTOCKERID"]);
             string deparemtCode = string.Empty;
-            var pesonDept = KDTypeUtil.GetWareHousPesonDeptMsg(this.Context, staffId);
-            if (pesonDept != null && pesonDept.ContainsKey("Dnumber"))
+            var pesonDept = new Dictionary<string, string>();
+            if (!string.IsNullOrWhiteSpace(staffId))
             {
-                var xkDeparemtCode = pesonDept["Dnumber"];
-                deparemtCode = deptMapping.ContainsKey(xkDeparemtCode) ? deptMapping[xkDeparemtCode] : string.Empty;
+                pesonDept = KDTypeUtil.GetWareHousPesonDeptMsg(this.Context, staffId);
+                if (pesonDept != null && pesonDept.ContainsKey("Dnumber"))
+                {
+                    var xkDeparemtCode = pesonDept["Dnumber"];
+                    deparemtCode = deptMapping.ContainsKey(xkDeparemtCode) ? deptMapping[xkDeparemtCode] : string.Empty;
+                }
             }
             DynamicObjectCollection entitys = dyObject["Entity"] as DynamicObjectCollection;
             if (entitys == null || entitys.Count == 0)

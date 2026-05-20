@@ -150,7 +150,16 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                 if (!isScceuss)
                 {
                     anyHttpFail = true;
-                    lastFailMessage = responseStr;
+                    if (!string.IsNullOrWhiteSpace(responseStr) && responseStr.Contains("code"))
+                    {
+                        JObject obj = JObject.Parse(responseStr);
+                        string message = obj["message"]?.Value<string>();
+                        lastFailMessage = message;
+                    }
+                    else
+                    {
+                        lastFailMessage = responseStr;
+                    }
                     break;
                 }
                 try

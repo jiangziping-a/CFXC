@@ -51,11 +51,15 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
             var EntityKeyMapping = KDTypeUtil.GetConfigKey(this.Context, "EntityKeyMapping").ToString();
             JObject entityKeyMap = JsonConvert.DeserializeObject<JObject>(EntityKeyMapping);
 
+            var erpSplitMapping = KDTypeUtil.GetConfigKey(this.Context, "ErpSplitMapping").ToString();
+            JObject erpSplitMap = JsonConvert.DeserializeObject<JObject>(erpSplitMapping);
 
             string tableName = tableMap[formId].ToString();//表名
             string erpKey = erpKeyMap[formId].ToString();//集团对应单据主键字段名
             string entityKey = entityKeyMap[formId].ToString();//单据明细标识对应关系
             string erpBillType = fromMap[formId].ToString();//集团对单据类型编码
+            var needSplit = false;
+            needSplit = Convert.ToBoolean(erpSplitMap[formId].ToString());
 
             string unAuditUrl = KDTypeUtil.GetConfigKey(this.Context, "ErpUnAuditUrl").ToString();
             string deleteUrl = KDTypeUtil.GetConfigKey(this.Context, "ErpDelUrl").ToString();
@@ -84,7 +88,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                         erpOutBillId = KDTypeUtil.ToString(dy[erpKey]);
                     }
                     var erpIds = new List<string>();
-                    if (erpOutBillId.Split(',').Length == 0)
+                    if (!erpOutBillId.Contains(',') && !needSplit)
                     {
                         erpIds.Add(billId);
                     }

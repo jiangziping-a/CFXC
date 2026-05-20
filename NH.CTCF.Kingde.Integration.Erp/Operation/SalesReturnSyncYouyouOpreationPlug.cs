@@ -120,89 +120,134 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
             GetTableAndKey(formId, out tableName, out erpKey);
 
             DynamicObjectCollection entitys = dyObject["SAL_RETURNSTOCKENTRY"] as DynamicObjectCollection;
-            if (entitys == null || entitys.Count == 0)
-            {
-                AddSyncSql(sqlArrary, tableName, erpKey, fid, string.Empty, "同步失败：无明细行");
-                return new OperateResult()
-                {
-                    SuccessStatus = false,
-                    Message = "同步失败：无明细行",
-                    MessageType = MessageType.Warning,
-                    PKValue = 0,
-                };
-            }
 
-            var successErpIds = new List<string>();
-            string url = interfaceUrl.ToString() + "?access_token=" + accessToken;
-            Dictionary<string, string> requestParam = new Dictionary<string, string>();
-            string lastFailMessage = string.Empty;
-            bool anyHttpFail = false;
+            JArray materialList = new JArray();
+
+            var orgNumber = KDTypeUtil.GetDynamicObjectNumber(dyObject["SaleOrgId"]);
+            var erpOrgCode = orgMap[orgNumber]?.Value<string>();
+            var cusCode = KDTypeUtil.GetDynamicObjectNumber(dyObject["RetcustId"]);
+            string erpCustomerCode = customerMapping.ContainsKey(cusCode) ? customerMapping[cusCode] : string.Empty;
+            decimal linePay = decimal.Zero;
 
             foreach (DynamicObject entryLine in entitys)
             {
-                JObject dataObj = BuildSalesReturnSplitRequest(dyObject, entryLine, orgMap, baseUnitMapping, customerMapping, taxMap);
-                string requestStr = JsonConvert.SerializeObject(dataObj);
-                JCLocalLog.WriteLog(MateDataName, MateDataName + "拆单同步推送报文(明细Id=" + entryLine["Id"] + "):" + requestStr);
-                string responseStr = string.Empty;
-                bool isScceuss = HttpHelper.DoPostApi(url, requestParam, requestStr, ref responseStr, "application/json");
-                JCLocalLog.WriteLog(MateDataName, MateDataName + "拆单同步接口调用结果" + isScceuss + "返回报文:" + responseStr);
-                if (!isScceuss)
+                string materialId = KDTypeUtil.GetDynamicObjectNumber(entryLine["MaterialId"]);
+
+                var baseUnitCode = KDTypeUtil.GetDynamicObjectNumber(entryLine["BaseunitId"]);
+                var erpUntiCode = baseUnitMapping.ContainsKey(baseUnitCode) ? baseUnitMapping[baseUnitCode] : baseUnitCode;
+                linePay += KDTypeUtil.ToDecimal(entryLine["AllAmount"]);
+                JObject body = new JObject
                 {
-                    anyHttpFail = true;
-                    lastFailMessage = responseStr;
-                    break;
-                }
+                    ["productId"] = "C030_" + materialId,
+                    ["qty"] = KDTypeUtil.ToDecimal(entryLine["RealQty"]),
+                    ["oriTaxUnitPrice"] = KDTypeUtil.ToDecimal(entryLine["TaxPrice"]),
+                    ["oriSum"] = KDTypeUtil.ToDecimal(entryLine["AllAmount"]),
+                    ["taxId"] = taxMap[KDTypeUtil.ToDouble(entryLine["TaxRate"]).ToString()].ToString(),
+                    ["unitExchangeType"] = "0",
+                    ["unitExchangeTypePrice"] = "0",
+                    ["stockOrgId"] = erpOrgCode,
+                    ["iProductAuxUnitId"] = erpUntiCode,
+                    ["iProductUnitId"] = erpUntiCode,
+                    ["masterUnitId"] = erpUntiCode,
+                    ["invExchRate"] = "1",
+                    ["subQty"] = KDTypeUtil.ToDecimal(entryLine["RealQty"]),
+                    ["invPriceExchRate"] = "1",
+                    ["priceQty"] = KDTypeUtil.ToDecimal(entryLine["RealQty"]),
+                    ["oriUnitPrice"] = KDTypeUtil.ToDecimal(entryLine["Price"]),
+                    ["oriMoney"] = KDTypeUtil.ToDecimal(entryLine["Amount"]),
+                    ["oriTax"] = KDTypeUtil.ToDecimal(entryLine["TaxAmount"]),
+                    ["natTaxUnitPrice"] = KDTypeUtil.ToDecimal(entryLine["TaxPrice"]),
+                    ["natUnitPrice"] = KDTypeUtil.ToDecimal(entryLine["Price"]),
+                    ["natSum"] = KDTypeUtil.ToDecimal(entryLine["AllAmount"]),
+                    ["natMoney"] = KDTypeUtil.ToDecimal(entryLine["Amount"]),
+                    ["natTax"] = KDTypeUtil.ToDecimal(entryLine["TaxAmount"]),
+                    ["saleReturnDetailDefineCharacter"] = new JObject
+                    {
+                        ["JD016"] = entryLine["Id"]?.ToString()
+                    },
+                    ["_status"] = "Insert"
+                };
+                materialList.Add(body);
+            }
+            JObject dataObj = new JObject
+            {
+                ["salereturnDefineCharacter"] = new JObject
+                {
+                    ["JD006"] = dyObject["ReturnReason"]?.ToString(),
+                    ["JD015"] = dyObject["Id"].ToString()
+                },
+                ["salesOrgId"] = erpOrgCode,
+                ["code"] = dyObject["BILLNO"]?.ToString(),
+                ["vouchdate"] = KDTypeUtil.ToDateTime(dyObject["Date"]).ToString("yyyy-MM-dd"),
+                ["transactionTypeId"] = "RET001",
+                ["agentId"] = erpCustomerCode,
+                ["settlementOrgId"] = erpOrgCode,
+                ["currency"] = "CNY",
+                ["exchangeRateType"] = "01",
+                ["natCurrency"] = "CNY",
+                ["exchRate"] = "0",
+                ["taxInclusive"] = true,
+                ["saleReturnSourceType"] = "NONE",
+                ["invoiceAgentId"] = erpCustomerCode,
+                ["payMoney"] = linePay,
+                ["_status"] = "Insert",
+                ["saleReturnDetails"] = materialList
+            };
+            JObject requestObj = new JObject { ["data"] = dataObj };
+            string requestStr = JsonConvert.SerializeObject(requestObj);
+            JCLocalLog.WriteLog(MateDataName, MateDataName + "同步集团推送报文:" + requestStr);
+
+            Dictionary<string, string> requestParam = new Dictionary<string, string>();
+            string responseStr = string.Empty;
+            string url = interfaceUrl.ToString() + "?access_token=" + accessToken;
+            bool isScceuss = HttpHelper.DoPostApi(url, requestParam, requestStr, ref responseStr, "application/json");
+            JCLocalLog.WriteLog(MateDataName, MateDataName + "同步集团接口调用结果" + isScceuss + "返回报文:" + responseStr);
+
+            // --------- 4) 根据返回结果落库 + 调用审核---------
+
+            if (isScceuss)
+            {
                 string code, message, erpCid;
                 bool parsed = BizCommonHelper.TryParseCommonErpResponse(responseStr, out code, out message, out erpCid);
-                if (parsed && code == "200" && !string.IsNullOrWhiteSpace(erpCid))
+                if (parsed && code == "200")
                 {
-                    successErpIds.Add(erpCid);
-                    BizCommonHelper.DoSyncDataAudit(this.Context, dyObject, accessToken, formId, erpCid);
+                    AddSyncSql(sqlArrary, tableName, erpKey, dyObject["Id"].ToString(), erpCid, "同步成功");
+
+                    // 调用审核接口
+                    BizCommonHelper.DoSyncDataAudit(this.Context, dyObject, accessToken, formId);
+
+                    result = new OperateResult()
+                    {
+                        SuccessStatus = true,
+                        Message = "同步成功",
+                        MessageType = MessageType.Normal,
+                        PKValue = 0,
+                    };
                 }
                 else
                 {
-                    lastFailMessage = string.IsNullOrEmpty(message) ? responseStr : message;
-                    if (parsed && code == "200" && string.IsNullOrWhiteSpace(erpCid))
+                    string failMsg = string.IsNullOrEmpty(message) ? responseStr : message;
+                    AddSyncSql(sqlArrary, tableName, erpKey, dyObject["Id"].ToString(), string.Empty, "同步失败：" + failMsg);
+                    result = new OperateResult()
                     {
-                        lastFailMessage = "集团返回成功但未解析到data.id";
-                    }
-                    break;
+                        SuccessStatus = false,
+                        Message = "同步失败：" + failMsg,
+                        MessageType = MessageType.FatalError,
+                        PKValue = 0,
+                    };
                 }
-            }
-
-            if (successErpIds.Count == entitys.Count && !anyHttpFail && string.IsNullOrEmpty(lastFailMessage))
-            {
-                string joined = string.Join(",", successErpIds);
-                AddSyncSql(sqlArrary, tableName, erpKey, fid, joined, "同步成功");
-                result = new OperateResult()
-                {
-                    SuccessStatus = true,
-                    Message = "同步成功",
-                    MessageType = MessageType.Normal,
-                    PKValue = 0,
-                };
             }
             else
             {
-                foreach (string erpRid in successErpIds)
-                {
-                    string rollbackErr = string.Empty;
-                    if (!CommonCanelSyncOpreationPlug.SyncData(billNo, unAuditUrl, deleteUrl, accessToken, erpBillType, erpRid, ref rollbackErr))
-                    {
-                        JCLocalLog.WriteLog(MateDataName, MateDataName + "拆单失败回滚集团单据失败,erpId=" + erpRid + "," + rollbackErr);
-                    }
-                }
-                string failDetail = anyHttpFail ? ("HTTP/网络失败：" + lastFailMessage) : ("同步失败：" + lastFailMessage);
-                AddSyncSql(sqlArrary, tableName, erpKey, fid, string.Empty, failDetail);
+                AddSyncSql(sqlArrary, tableName, erpKey, dyObject["Id"].ToString(), string.Empty, "同步失败：" + responseStr);
                 result = new OperateResult()
                 {
                     SuccessStatus = false,
-                    Message = failDetail,
+                    Message = "同步失败：" + responseStr,
                     MessageType = MessageType.Warning,
                     PKValue = 0,
                 };
             }
-
             return result;
         }
 
