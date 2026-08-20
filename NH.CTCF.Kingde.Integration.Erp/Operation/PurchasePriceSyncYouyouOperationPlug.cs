@@ -22,7 +22,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
         public static string MateDataName = "采购价目表";
         public override void AfterExecuteOperationTransaction(AfterExecuteOperationTransaction e)
         {
-            base.AfterExecuteOperationTransaction(e);
+            //base.AfterExecuteOperationTransaction(e);
 
             DBService dbService = new DBService();
             string formId = this.BusinessInfo.GetForm().Id;
@@ -124,6 +124,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
             }
             this.OperationResult.MergeResult(result);
             dbService.ExecuteBatch(this.Context, (List<string>)sqlArrary);
+
         }
 
         private OperateResult SyncData(JObject orgMap, string accessToken, string interfaceUrl, DynamicObject dyObject, Dictionary<string, string> baseUnitMapping,
@@ -258,7 +259,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                     AddSyncSql(sqlArrary, tableName, erpKey, dyObject["Id"].ToString(), erpCid, "同步成功");
 
                     // 调用审核接口
-                    BizCommonHelper.DoSyncDataAudit_PRICE(this.Context, dyObject, accessToken, currentFormId);
+                    //BizCommonHelper.DoSyncDataAudit_PRICE(this.Context, dyObject, accessToken, currentFormId);
 
                     result = new OperateResult()
                     {
@@ -335,5 +336,6 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
         {
             return (value ?? string.Empty).Replace("'", "''");
         }
+
     }
 }

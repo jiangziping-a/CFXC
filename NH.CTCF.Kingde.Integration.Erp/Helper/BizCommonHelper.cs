@@ -213,7 +213,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Helper
             {
                 JObject obj = JObject.Parse(responseStr);
                 code = obj["code"]?.Value<string>() ?? string.Empty;
-                message = obj["message"]?.Value<string>() ?? string.Empty;
+                message = ExpandErpResponseMessage(obj["message"]?.Value<string>() ?? string.Empty);
                 erpCid = obj["data"]?["code"]?.Value<string>() ?? string.Empty;
                 return !string.IsNullOrEmpty(code) || !string.IsNullOrEmpty(message) || !string.IsNullOrEmpty(erpCid);
             }
@@ -242,12 +242,56 @@ namespace NH.CTCF.Kingde.Integration.Erp.Helper
                 {
                     message = obj["data"]?["messages"]?[0].Value<string>() ?? string.Empty;
                 }
+                message = ExpandErpResponseMessage(message);
                 erpCid = obj["data"]?["infos"]?[0]["code"].Value<string>() ?? string.Empty;
                 return !string.IsNullOrEmpty(code) || !string.IsNullOrEmpty(message) || !string.IsNullOrEmpty(erpCid);
             }
             catch
             {
                 return false;
+            }
+        }
+
+        /// <summary>
+        /// 集团返回 message 为 JSON 数组字符串时，拼接各元素内的 message 字段为可读错误信息。
+        /// </summary>
+        private static string ExpandErpResponseMessage(string message)
+        {
+            if (string.IsNullOrWhiteSpace(message))
+            {
+                return message ?? string.Empty;
+            }
+            string trimmed = message.TrimStart();
+            if (!trimmed.StartsWith("["))
+            {
+                return message;
+            }
+            try
+            {
+                JArray arr = JArray.Parse(message);
+                StringBuilder sb = new StringBuilder();
+                foreach (JToken item in arr)
+                {
+                    if (item.Type != JTokenType.Object)
+                    {
+                        continue;
+                    }
+                    string itemMsg = item["message"]?.Value<string>();
+                    if (string.IsNullOrWhiteSpace(itemMsg))
+                    {
+                        continue;
+                    }
+                    if (sb.Length > 0)
+                    {
+                        sb.Append("; ");
+                    }
+                    sb.Append(itemMsg);
+                }
+                return sb.Length > 0 ? sb.ToString() : message;
+            }
+            catch
+            {
+                return message;
             }
         }
 

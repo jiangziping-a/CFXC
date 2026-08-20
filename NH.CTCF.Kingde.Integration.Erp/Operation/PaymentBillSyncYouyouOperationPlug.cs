@@ -134,7 +134,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                 {
                     ["quickTypeCode"] = "3",
                     ["oriCurrencyCode"] = "CNY",
-                    ["oriTaxIncludedAmount"] = 0L,
+                    ["oriTaxIncludedAmount"] = BizCommonHelper.TruncateDecimal(KDTypeUtil.ToDecimal(entity["PAYAMOUNTFOR_E"]), 2),
                     ["objectType"] = "0",
                     ["supplierCode"] = erpSupplierCode,
                     ["freeChId"] = new JObject
@@ -190,7 +190,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                     AddSyncSql(sqlArrary, tableName, erpKey, dyObject["Id"].ToString(), erpCid, "同步成功");
 
                     // 调用审核接口
-                    BizCommonHelper.DoSyncDataAudit(this.Context, dyObject, accessToken, currentFormId);
+                    //BizCommonHelper.DoSyncDataAudit(this.Context, dyObject, accessToken, currentFormId);
 
                     result = new OperateResult()
                     {

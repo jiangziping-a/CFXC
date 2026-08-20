@@ -170,14 +170,14 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                     if (code == "200")
                     {
                         JToken data = obj["data"];
-                        string erpCid = data["id"]?.Value<string>();
+                        string erpCid = data["code"]?.Value<string>();
                         if (string.IsNullOrWhiteSpace(erpCid))
                         {
                             lastFailMessage = "集团返回成功但未解析到data.id";
                             break;
                         }
                         successErpIds.Add(erpCid);
-                        BizCommonHelper.DoSyncDataAudit(this.Context, dy, accessToken, formId, erpCid);
+                        //BizCommonHelper.DoSyncDataAudit(this.Context, dy, accessToken, formId, erpCid);
                     }
                     else
                     {

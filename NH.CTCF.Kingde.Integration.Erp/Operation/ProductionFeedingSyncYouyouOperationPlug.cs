@@ -163,7 +163,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                 if (parsed && code == "200" && !string.IsNullOrWhiteSpace(erpCid))
                 {
                     successErpIds.Add(erpCid);
-                    BizCommonHelper.DoSyncDataAudit(this.Context, dyObject, accessToken, formId, entryLine["Id"].ToString());
+                    //BizCommonHelper.DoSyncDataAudit(this.Context, dyObject, accessToken, formId, entryLine["Id"].ToString());
                 }
                 else
                 {
@@ -252,7 +252,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                     ["JD015"] = lineId
                 },
                 ["org"] = erpOrgCode,
-                ["code"] = dyObject["BILLNO"]?.ToString() + "_" + lineId,
+                //["code"] = dyObject["BILLNO"]?.ToString() + "_" + lineId,
                 ["vouchdate"] = KDTypeUtil.ToDateTime(dyObject["Date"]).ToString("yyyy-MM-dd"),
                 ["bustype"] = "A19001",
                 ["department"] = deparemtCode,

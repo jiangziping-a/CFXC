@@ -271,7 +271,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                                                     erpCid, "同步成功", dyObject["Id"].ToString());
                         sqlArrary.Add(sql);
                         //调用审核接口
-                        this.DoSyncDataAudit(dyObject, accessToken);
+                        //this.DoSyncDataAudit(dyObject, accessToken);
 
 
                         result = new OperateResult()

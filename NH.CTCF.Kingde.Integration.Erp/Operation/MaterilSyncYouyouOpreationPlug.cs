@@ -34,6 +34,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
             base.OnPreparePropertys(e);
             e.FieldKeys.Add("Number"); //物料编码
             e.FieldKeys.Add("FErpMaterilID"); //集团物料ID
+            e.FieldKeys.Add("CreateOrgId");//创建组织
             e.FieldKeys.Add("UseOrgId");//使用组织
             e.FieldKeys.Add("Name");//名称
             e.FieldKeys.Add("Specification");//规则型号
@@ -153,11 +154,29 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
             foreach (DynamicObject Bill in Bills)
             {
                 string dataOpraitonType = "新增";
+                var createOrgId = KDTypeUtil.GetDynamicObjectid(Bill["CreateOrgId"]);//创建组织ID
                 var orgNumber = KDTypeUtil.GetDynamicObjectNumber(Bill["UseOrgId"]);//使用组织编码
                 var orgId = KDTypeUtil.GetDynamicObjectid(Bill["UseOrgId"]);//使用组织ID
-                var name = Bill["Name"].ToString();//物料名称
-                var number = Bill["Number"].ToString();//物料编码
-                var erpId = Bill["FErpMaterilID"].ToString();//集团物料ID
+                var name = Bill["Name"] == null ? string.Empty : Bill["Name"].ToString();//物料名称
+                var number = Bill["Number"] == null ? string.Empty : Bill["Number"].ToString();//物料编码
+                // 被分配组织物料：创建组织≠使用组织，不向集团同步（避免标准分配在使用组织侧触发同步）
+                if (!string.IsNullOrWhiteSpace(createOrgId)
+                    && !string.IsNullOrWhiteSpace(orgId)
+                    && !createOrgId.Equals(orgId))
+                {
+                    JCLocalLog.WriteLog(MateDataName,
+                        string.Format("{0}跳过同步集团:被分配组织物料,编码={1},创建组织Id={2},使用组织Id={3}",
+                            MateDataName, number, createOrgId, orgId));
+                    result.OperateResult.Add(new OperateResult()
+                    {
+                        SuccessStatus = true,
+                        Message = string.Format("物料【{0}】为被分配组织数据，跳过同步集团", number),
+                        MessageType = MessageType.Normal,
+                        PKValue = 0,
+                    });
+                    continue;
+                }
+                var erpId = Bill["FErpMaterilID"] == null ? string.Empty : Bill["FErpMaterilID"].ToString();//集团物料ID
                 if (!string.IsNullOrEmpty(erpId))
                 {
                     dataOpraitonType = "更新";

@@ -120,7 +120,6 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
             }
             this.OperationResult.MergeResult(result);
             dbService.ExecuteBatch(this.Context, (List<string>)sqlArrary);
-
         }
 
         private OperateResult SyncData(JObject orgMap, string accessToken, string interfaceUrl, DynamicObject dyObject, Dictionary<string, string> baseUnitMapping, Dictionary<string, string> supplierMapping, JObject taxMap, Dictionary<string, string> deptMapping, Dictionary<string, string> userMapping, ref IList<string> sqlArrary)
@@ -245,7 +244,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                     AddSyncSql(sqlArrary, tableName, erpKey, dyObject["Id"].ToString(), erpCid, "同步成功");
 
                     // 调用审核接口
-                    BizCommonHelper.DoSyncDataAudit(this.Context, dyObject, accessToken, currentFormId);
+                    //BizCommonHelper.DoSyncDataAudit(this.Context, dyObject, accessToken, currentFormId);
 
                     result = new OperateResult()
                     {
@@ -326,5 +325,6 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
         {
             return (value ?? string.Empty).Replace("'", "''");
         }
+
     }
 }

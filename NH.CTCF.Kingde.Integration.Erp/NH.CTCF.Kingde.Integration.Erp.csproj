@@ -67,6 +67,7 @@
     <Compile Include="AccessToken\AccessTokenDto.cs" />
     <Compile Include="AccessToken\ErpTokenInfo.cs" />
     <Compile Include="AccessToken\SecurityHelper.cs" />
+    <Compile Include="From\List\ErpIntegrationCommonListPlugIn.cs" />
     <Compile Include="Helper\BizCommonHelper.cs" />
     <Compile Include="Helper\HttpHelper.cs" />
     <Compile Include="Helper\JCLocalLog.cs" />
@@ -103,8 +104,6 @@
     <Compile Include="Operation\StockSyncYouyouOpreationPlug.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
-  <ItemGroup>
-    <Folder Include="From\" />
-  </ItemGroup>
+  <ItemGroup />
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

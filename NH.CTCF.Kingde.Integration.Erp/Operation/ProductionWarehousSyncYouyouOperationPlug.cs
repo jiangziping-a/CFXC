@@ -169,7 +169,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                 if (parsed && code == "200" && !string.IsNullOrWhiteSpace(erpCid))
                 {
                     successErpIds.Add(erpCid);
-                    BizCommonHelper.DoSyncDataAudit(this.Context, dyObject, accessToken, formId, entryLine["Id"].ToString());
+                    //BizCommonHelper.DoSyncDataAudit(this.Context, dyObject, accessToken, formId, entryLine["Id"].ToString());
                 }
                 else
                 {

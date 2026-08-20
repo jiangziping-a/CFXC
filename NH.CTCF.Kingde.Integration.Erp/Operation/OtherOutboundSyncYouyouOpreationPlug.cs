@@ -143,7 +143,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
             Dictionary<string, string> requestParam = new Dictionary<string, string>();
             string lastFailMessage = string.Empty;
             bool anyHttpFail = false;
-
+            var entityUpdateSql = new List<string>();
             foreach (DynamicObject entryLine in entitys)
             {
                 JObject dataObj = BuildSalesReturnSplitRequest(dyObject, entryLine, orgMap, baseUnitMapping, pesonDept, personMapping, deparemtCode);
@@ -163,7 +163,9 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                 if (parsed && code == "200" && !string.IsNullOrWhiteSpace(erpCid))
                 {
                     successErpIds.Add(erpCid);
-                    BizCommonHelper.DoSyncDataAudit(this.Context, dyObject, accessToken, formId, entryLine["Id"].ToString());
+                    string updateSql = string.Format("update T_STK_MISDELIVERYENTRY set FErpBillNO={0} WHERE FENTRYID={1}", erpCid, entryLine["Id"]);
+                    entityUpdateSql.Add(updateSql);
+                    // BizCommonHelper.DoSyncDataAudit(this.Context, dyObject, accessToken, formId, entryLine["Id"].ToString());
                 }
                 else
                 {
@@ -179,7 +181,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
             if (successErpIds.Count == entitys.Count && !anyHttpFail && string.IsNullOrEmpty(lastFailMessage))
             {
                 string joined = string.Join(",", successErpIds);
-                AddSyncSql(sqlArrary, tableName, erpKey, fid, joined, "同步成功");
+                AddSyncSql(sqlArrary, tableName, erpKey, fid, string.Empty, "同步成功");
                 result = new OperateResult()
                 {
                     SuccessStatus = true,
@@ -208,7 +210,13 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                     PKValue = 0,
                 };
             }
-
+            //if (entityUpdateSql.Count == entitys.Count && !anyHttpFail && string.IsNullOrEmpty(lastFailMessage))
+            //{
+            //    foreach (var sql in entityUpdateSql)
+            //    {
+            //        sqlArrary.Add(sql);
+            //    }
+            //}
             return result;
         }
         /// <summary>

@@ -249,7 +249,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                     AddSyncSql(sqlArrary, tableName, erpKey, dyObject["Id"].ToString(), erpCid, "同步成功");
 
                     // 调用审核接口
-                    BizCommonHelper.DoSyncDataAudit(this.Context, dyObject, accessToken, formId);
+                    //BizCommonHelper.DoSyncDataAudit(this.Context, dyObject, accessToken, formId);
 
                     result = new OperateResult()
                     {

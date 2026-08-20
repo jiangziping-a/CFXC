@@ -142,8 +142,8 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                     ["productCode"] = "C030_" + materialId,
                     ["quantity"] = BizCommonHelper.TruncateDecimal(KDTypeUtil.ToDecimal(entity["Qty"]), 2),
                     ["productionUnitId"] = baseUnitMapping[KDTypeUtil.GetDynamicObjectNumber(entity["BaseUnitId"])],
-                    ["startDate"] = KDTypeUtil.ToDateTime(entity["StartDate"]).ToString("yyyy-MM-dd"),
-                    ["finishDate"] = KDTypeUtil.ToDateTime(entity["FinishDate"]).ToString("yyyy-MM-dd"),
+                    ["startDate"] = KDTypeUtil.ToDateTime(entity["PlanStartDate"]).ToString("yyyy-MM-dd"),
+                    ["finishDate"] = KDTypeUtil.ToDateTime(entity["PlanFinishDate"]).ToString("yyyy-MM-dd"),
                     ["orgId"] = erpOrgCode,
                     ["bomSelect"] = "1",
                     ["materialApplyFlag"] = false,
@@ -194,7 +194,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                     AddSyncSql(sqlArrary, tableName, erpKey, dyObject["Id"].ToString(), erpCid, "同步成功");
 
                     // 调用审核接口
-                    BizCommonHelper.DoSyncDataAudit(this.Context, dyObject, accessToken, currentFormId);
+                    //BizCommonHelper.DoSyncDataAudit(this.Context, dyObject, accessToken, currentFormId);
 
                     result = new OperateResult()
                     {

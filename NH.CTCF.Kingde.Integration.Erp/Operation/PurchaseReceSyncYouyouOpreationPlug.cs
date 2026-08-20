@@ -120,8 +120,9 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
 
                 }
             }
-            this.OperationResult.MergeResult(result);
+            OperationResult.MergeResult(result);
             dbService.ExecuteBatch(this.Context, (List<string>)sqlArrary);
+
         }
         private OperateResult SyncData(string formId, JObject orgMap, string accessToken, string interfaceUrl, string unAuditUrl, string deleteUrl, string erpBillType, DynamicObject dyObject, Dictionary<string, string> baseUnitMapping, Dictionary<string, string> supplierMapping, JObject taxMap, ref IList<string> sqlArrary)
         {
@@ -169,7 +170,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                 if (parsed && code == "200" && !string.IsNullOrWhiteSpace(erpCid))
                 {
                     successErpIds.Add(erpCid);
-                    BizCommonHelper.DoSyncDataAudit(this.Context, dyObject, accessToken, formId, entryLine["Id"].ToString());
+                    //BizCommonHelper.DoSyncDataAudit(this.Context, dyObject, accessToken, formId, entryLine["Id"].ToString());
                 }
                 else
                 {
@@ -319,5 +320,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
         {
             return (value ?? string.Empty).Replace("'", "''");
         }
+
+
     }
 }

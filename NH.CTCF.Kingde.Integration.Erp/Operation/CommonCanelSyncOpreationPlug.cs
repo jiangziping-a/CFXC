@@ -135,41 +135,58 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
             string canclAuditUrl = unAuditUrl.ToString() + "?access_token=" + accessToken;
             string deltUrl = deleteUrl.ToString() + "?access_token=" + accessToken;
             Dictionary<string, string> requestParam = new Dictionary<string, string>();
-            CancelDto cdto = new CancelDto();
-            cdto.data = new CancelData() { srcbilltype = erpBillType, srcid = srcid, isaudit = false };
-            string cancelStr = JsonConvert.SerializeObject(cdto);
-            JCLocalLog.WriteLog(erpBillType, BILLNO + ":调用集团反审核接口送报文:" + cancelStr);
-            string cancelResponse = string.Empty;
-            bool cancelResult = HttpHelper.DoPostApi(canclAuditUrl, requestParam, cancelStr, ref cancelResponse, "application/json");
-            JCLocalLog.WriteLog(erpBillType, BILLNO + "调用集团反审核接口结果：" + cancelResult + "返回报文:" + cancelResponse);
-            if (cancelResult)
+
+
+            string pattern = @"\b0[Ee][-+]?8\b";
+            DeleteDto deleteDto = new DeleteDto();
+            deleteDto.data = new DeleteData() { srcbilltype = erpBillType, srcid = srcid };
+            string delStr = JsonConvert.SerializeObject(deleteDto);
+            JCLocalLog.WriteLog(erpBillType, BILLNO + ":调用集团删除接口送报文:" + delStr);
+            string delResponse = string.Empty;
+            bool delResult = HttpHelper.DoPostApi(deltUrl, requestParam, delStr, ref delResponse, "application/json");
+            JCLocalLog.WriteLog(erpBillType, BILLNO + "调用集团删除接口结果：" + delResult + "返回报文:" + delResponse);
+            delResponse = Regex.Replace(delResponse, pattern, "0");
+            BusCommonResultDto delDto = JsonConvert.DeserializeObject<BusCommonResultDto>(delResponse);
+            if (delDto.code != 200)
             {
-                string pattern = @"\b0[Ee][-+]?8\b";
-                cancelResponse = Regex.Replace(cancelResponse, pattern, "0");
-                BusCommonResultDto cancelDto = JsonConvert.DeserializeObject<BusCommonResultDto>(cancelResponse);
-                if (cancelDto.code == 200)
-                {
-                    DeleteDto deleteDto = new DeleteDto();
-                    deleteDto.data = new DeleteData() { srcbilltype = erpBillType, srcid = srcid };
-                    string delStr = JsonConvert.SerializeObject(deleteDto);
-                    JCLocalLog.WriteLog(erpBillType, BILLNO + ":调用集团删除接口送报文:" + delStr);
-                    string delResponse = string.Empty;
-                    bool delResult = HttpHelper.DoPostApi(deltUrl, requestParam, delStr, ref delResponse, "application/json");
-                    JCLocalLog.WriteLog(erpBillType, BILLNO + "调用集团删除接口结果：" + delResult + "返回报文:" + delResponse);
-                    delResponse = Regex.Replace(delResponse, pattern, "0");
-                    BusCommonResultDto delDto = JsonConvert.DeserializeObject<BusCommonResultDto>(delResponse);
-                    if (delDto.code != 200)
-                    {
-                        isSucess = false;
-                        errorMsg = delDto.msg;
-                    }
-                }
-                else
-                {
-                    isSucess = false;
-                    errorMsg = cancelDto.msg;
-                }
+                isSucess = false;
+                errorMsg = delDto.msg;
             }
+            //CancelDto cdto = new CancelDto();
+            //cdto.data = new CancelData() { srcbilltype = erpBillType, srcid = srcid, isaudit = false };
+            //string cancelStr = JsonConvert.SerializeObject(cdto);
+            //JCLocalLog.WriteLog(erpBillType, BILLNO + ":调用集团反审核接口送报文:" + cancelStr);
+            //string cancelResponse = string.Empty;
+            //bool cancelResult = HttpHelper.DoPostApi(canclAuditUrl, requestParam, cancelStr, ref cancelResponse, "application/json");
+            //JCLocalLog.WriteLog(erpBillType, BILLNO + "调用集团反审核接口结果：" + cancelResult + "返回报文:" + cancelResponse);
+            //if (cancelResult)
+            //{
+            //    string pattern = @"\b0[Ee][-+]?8\b";
+            //    cancelResponse = Regex.Replace(cancelResponse, pattern, "0");
+            //    BusCommonResultDto cancelDto = JsonConvert.DeserializeObject<BusCommonResultDto>(cancelResponse);
+            //    if (cancelDto.code == 200)
+            //    {
+            //        DeleteDto deleteDto = new DeleteDto();
+            //        deleteDto.data = new DeleteData() { srcbilltype = erpBillType, srcid = srcid };
+            //        string delStr = JsonConvert.SerializeObject(deleteDto);
+            //        JCLocalLog.WriteLog(erpBillType, BILLNO + ":调用集团删除接口送报文:" + delStr);
+            //        string delResponse = string.Empty;
+            //        bool delResult = HttpHelper.DoPostApi(deltUrl, requestParam, delStr, ref delResponse, "application/json");
+            //        JCLocalLog.WriteLog(erpBillType, BILLNO + "调用集团删除接口结果：" + delResult + "返回报文:" + delResponse);
+            //        delResponse = Regex.Replace(delResponse, pattern, "0");
+            //        BusCommonResultDto delDto = JsonConvert.DeserializeObject<BusCommonResultDto>(delResponse);
+            //        if (delDto.code != 200)
+            //        {
+            //            isSucess = false;
+            //            errorMsg = delDto.msg;
+            //        }
+            //    }
+            //    else
+            //    {
+            //        isSucess = false;
+            //        errorMsg = cancelDto.msg;
+            //    }
+            //}
             return isSucess;
         }
     }
