@@ -251,7 +251,8 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                 syncData.deliveryMethod = "1,2,3";
                 syncData.unitUseType = 2;
                 syncData.enableAssistUnit = false;
-                syncData.autoGenerateRangeData = false;
+                //传参autoGenerateRangeData boolean 否 否 true：自动生成组织数据，false：不自动生成组织数据。不填默认是：false。 示例：false 默认值：false；
+                syncData.autoGenerateRangeData = true;
                 syncData.stopstatus = true;
                 MaterilRequestDto requestDto = new MaterilRequestDto();
                 requestDto.data = syncData;
