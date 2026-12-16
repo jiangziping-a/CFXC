@@ -264,8 +264,17 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
             bill.bustype = "A30001";
             bill.salesOutDefineCharacter = new SaleOutBillId() { JD015 = lineId };
             bill._status = "Insert";
-            bill.warehouse = KDTypeUtil.GetDynamicObjectNumber(entryLine["StockID"]);
-
+            var materialName = KDTypeUtil.GetDynamicObjectName(entryLine["MaterialId"]);
+            /** 增加成品叶片物料特殊业务仓库值传递默认值处理  **/
+            if (!string.IsNullOrWhiteSpace(materialName) && "可发货叶片".Equals(materialName))
+            {
+                bill.warehouse = BizCommonHelper.BuildErpWarehouseCode(erpOrgCode, "CK004");
+            }
+            else
+            {
+                bill.warehouse = BizCommonHelper.BuildErpWarehouseCode(erpOrgCode, KDTypeUtil.GetDynamicObjectNumber(entryLine["StockID"]));
+            }
+            /** 增加成品叶片物料特殊业务仓库值传递默认值处理  **/
             var billEntity = new SalesOutBillEntity();
             billEntity.product = erpOrgCode + "_" + KDTypeUtil.GetDynamicObjectNumber(entryLine["MaterialId"]);
             var baseUnit = KDTypeUtil.GetDynamicObjectNumber(entryLine["BaseUnitId"]);

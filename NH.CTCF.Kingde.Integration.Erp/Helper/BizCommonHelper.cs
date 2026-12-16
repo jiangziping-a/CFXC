@@ -193,6 +193,22 @@ namespace NH.CTCF.Kingde.Integration.Erp.Helper
         }
 
         /// <summary>
+        /// 拼装集团仓库编码：星空对应ERP组织编码_仓库编码（如 C030_CK0001）
+        /// </summary>
+        public static string BuildErpWarehouseCode(string erpOrgCode, string stockNumber)
+        {
+            if (string.IsNullOrWhiteSpace(stockNumber))
+            {
+                return string.Empty;
+            }
+            if (string.IsNullOrWhiteSpace(erpOrgCode))
+            {
+                return stockNumber;
+            }
+            return erpOrgCode + "_" + stockNumber;
+        }
+
+        /// <summary>
         /// 解析集团接口通用返回结构：code/message/data.id
         /// </summary>
         /// <param name="responseStr">接口返回字符串(JSON)</param>

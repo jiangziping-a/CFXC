@@ -261,7 +261,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                 ["department"] = deparemtCode,
                 ["operator"] = erpPersonCode,
                 ["stockMgr"] = erpPersonCode,
-                ["warehouse"] = KDTypeUtil.GetDynamicObjectNumber(entryLine["StockId"]),
+                ["warehouse"] = BizCommonHelper.BuildErpWarehouseCode(erpOrgCode, KDTypeUtil.GetDynamicObjectNumber(entryLine["StockId"])),
                 ["accountOrg"] = erpOrgCode,
                 ["_status"] = "Insert",
                 ["othOutRecords"] = materialList

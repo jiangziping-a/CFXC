@@ -267,7 +267,7 @@ namespace NH.CTCF.Kingde.Integration.Erp.Operation
                 ["inInvoiceOrg"] = erpOrgCode,
                 ["vouchdate"] = subscribedate,
                 ["bustype"] = "A15001",
-                ["warehouse"] = KDTypeUtil.GetDynamicObjectNumber(entryLine["StockId"]),
+                ["warehouse"] = BizCommonHelper.BuildErpWarehouseCode(erpOrgCode, KDTypeUtil.GetDynamicObjectNumber(entryLine["StockId"])),
                 ["currency"] = "CNY",
                 ["natCurrency"] = "CNY",
                 ["exchRate"] = "1",
